@@ -13,7 +13,7 @@ fishSolAuraFilePath := A_ScriptDir "\AuraList.ini"
 if (FileExist(iconFilePath)) {
     Menu, Tray, Icon, %iconFilePath%
 }
-
+/*
 AurasURL := "https://raw.githubusercontent.com/knowaery/Aery-s-fishSol/main/files/AuraList.ini"
 try {
     UrlDownloadToFile, %AurasURL%, %fishSolAuraFilePath%
@@ -22,7 +22,7 @@ try {
         MsgBox, 16, Error, Failed to get Aura List. Please download the Aura List from https://github.com/knowaery/Aery-s-fishSol/releases and place it into the files folder.
     }
 }
-
+*/
 IniRead, AuraListOrderRaw, %fishSolAuraFilePath%, AuraListOrder, Order
 IniRead, AuraListTransOrderRaw, %fishSolAuraFilePath%, AuraListTransOrder, Order
 AuraListOrder := StrSplit(AuraListOrderRaw, ",")
@@ -1151,6 +1151,8 @@ SendWebhook2(text, color := 16777215, imageURL := "") {
     if (globalTranscendentPing && webhookID != "") {
         content := "<@" webhookID ">"
         allowedMentions := """allowed_mentions"": {""users"": [""" webhookID """]},"
+    } else if (globalTranscendentPing && webhookID = "") {
+        content := ""
     }
 
     imageBlock := ""
@@ -1190,7 +1192,11 @@ SendWebhookForcePing(text, color := 16777215) {
               . "T" SubStr(time,9,2) ":" SubStr(time,11,2) ":" SubStr(time,13,2) ".000Z"
 
     allowedMentions := ""
-    content := "<@" webhookID ">"
+    if (webhookID != "") {
+        content := "<@" webhookID ">"
+    } else {
+        content := ""
+    }
 
 
     json := "{"
@@ -1229,6 +1235,8 @@ SendWebhook4(text, color := 16777215, imageURL := "") {
     if (clipWebhookPing && webhookID != "") {
         content := "<@" webhookID ">"
         allowedMentions := """allowed_mentions"": {""users"": [""" webhookID """]},"
+    } else if (clipWebhookPing && webhookID = "") {
+        content := ""
     }
 
     imageBlock := ""
@@ -1267,9 +1275,11 @@ SendWebhookMonarch(text, color := 16777215, imageURL := "") {
     timestamp := SubStr(time,1,4) "-" SubStr(time,5,2) "-" SubStr(time,7,2)
               . "T" SubStr(time,9,2) ":" SubStr(time,11,2) ":" SubStr(time,13,2) ".000Z"
 
-    content := ""
-
-    content := "# All Hail... <@" webhookID ">"
+    if (webhookID != "") {
+        content := "# All Hail... <@" webhookID ">"
+    } else {
+        content := ""
+    }
 
     imageBlock := ""
     if (imageURL != "") {
@@ -2710,11 +2720,9 @@ global webhookURL, webhookID, clipWebhookPing, prevState, blehblehbleh, prevBiom
             if (autoWarp || biomeDetect) {
                 if (biome && biome != "" && biome != prevBiome) {
                     if (biomeDetect && toggle) {
-                    biomeKey := "Biome" StrReplace(biome, " ", "")
-                    IniRead, isBiomeEnabled, %fishSolSettingsFilePath%, "Biomes", %biomeKey%, 1
 
                     ; end
-                    if ((prevBiome != "" && prevBiome != "Normal") || (prevBiome = "GLITCHED" || prevBiome = "DREAMSPACE" || prevBiome = "CYBERSPACE" || prevBiome = "SINGULARITY") && (biome != prevBiome)) {
+                    if ((prevBiome != "" && prevBiome != "Normal") && (biome != prevBiome)) {
                         if (biomeData.HasKey(prevBiome)) {
                             endColor := biomeData[prevBiome].color
                         }
@@ -2747,8 +2755,7 @@ global webhookURL, webhookID, clipWebhookPing, prevState, blehblehbleh, prevBiom
 
                     
                     ; start
-                    if ((isBiomeEnabled = 1 || biome = "GLITCHED" || biome = "DREAMSPACE" || biome = "CYBERSPACE" || biome = "SINGULARITY") && biome != "") {
-
+                    if ((biome != "" || biome = "GLITCHED" || biome = "DREAMSPACE" || biome = "CYBERSPACE" || biome = "SINGULARITY") && biome != "NORMAL") {
                         if (biomeData.HasKey(biome)) {
                             biomeColor    := biomeData[biome].color
                             thumbnail_url := biomeData[biome].thumbnail
