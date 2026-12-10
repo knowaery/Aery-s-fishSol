@@ -14,7 +14,7 @@ if (FileExist(iconFilePath)) {
     Menu, Tray, Icon, %iconFilePath%
 }
 /*
-AurasURL := "https://raw.githubusercontent.com/knowaery/Aery-s-fishSol/main/files/AuraList.ini"
+AurasURL := "https://raw.githubusercontent.com/knowaery/Aery-s-fishSol/main/AuraList.ini"
 try {
     UrlDownloadToFile, %AurasURL%, %fishSolAuraFilePath%
 } catch {
@@ -1123,7 +1123,7 @@ SendWebhook(text, color := 16777215) {
     . """color"": " color ","
     . """footer"": {"
     . """text"": ""Aery's fishSol v1.9"","
-    . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/files/img/aery.png"""
+    . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
     . "}]"
@@ -1169,7 +1169,7 @@ SendWebhook2(text, color := 16777215, imageURL := "") {
     . imageBlock
     . """footer"": {"
     . """text"": ""Aery's fishSol v1.9"","
-    . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/files/img/aery.png"""
+    . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
     . "}]"
@@ -1207,7 +1207,7 @@ SendWebhookForcePing(text, color := 16777215) {
     . """color"": " color ","
     . """footer"": {"
     . """text"": ""Aery's fishSol v1.9"","
-    . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/files/img/aery.png"""
+    . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
     . "}]"
@@ -1253,7 +1253,7 @@ SendWebhook4(text, color := 16777215, imageURL := "") {
     . imageBlock
     . """footer"": {"
     . """text"": ""Aery's fishSol v1.9"","
-    . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/files/img/aery.png"""
+    . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
     . "}]"
@@ -1294,7 +1294,7 @@ SendWebhookMonarch(text, color := 16777215, imageURL := "") {
     . imageBlock
     . """footer"": {"
     . """text"": ""Aery's fishSol v1.9"","
-    . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/files/img/aery.png"""
+    . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
     . "}]"
@@ -1322,7 +1322,7 @@ SendWebhookAuras(text, color := 16777215) {
     . """embeds"": [{"
     . """description"": "" ### Aura Equipped - " auraName ""","
     . """color"": " auracolor ","
-    . """footer"": {""text"": ""Aery's fishSol v1.9"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/files/img/aery.png""},"
+    . """footer"": {""text"": ""Aery's fishSol v1.9"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
     . """timestamp"": """ timestamp """"
     . "}]}"
 
@@ -2740,7 +2740,7 @@ global webhookURL, webhookID, clipWebhookPing, prevState, blehblehbleh, prevBiom
                         . "    ""title"": ""<t:" endwebhookUnix ":F> (<t:" endwebhookUnix ":R>)"","
                         . "    ""description"": """ enddescription ""","
                         . "    ""color"": " biomeColor ","
-                        . "    ""footer"": {""text"": ""aery's fishSol v1.9"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/files/img/aery.png""},"
+                        . "    ""footer"": {""text"": ""aery's fishSol v1.9"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
                         . "    ""timestamp"": """ endTimestamp """"
                         . "  }"
                         . "],"
@@ -2782,7 +2782,7 @@ global webhookURL, webhookID, clipWebhookPing, prevState, blehblehbleh, prevBiom
                         . "    ""description"": """ description ""","
                         . "    ""color"": " biomeColor ","
                         . "    ""thumbnail"": {""url"": """ thumbnail_url """},"
-                        . "    ""footer"": {""text"": ""aery's fishSol v1.9"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/files/img/aery.png""},"
+                        . "    ""footer"": {""text"": ""aery's fishSol v1.9"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
                         . "    ""timestamp"": """ startTimestamp """"
                         . "  }"
                         . "],"

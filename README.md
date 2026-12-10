@@ -28,3 +28,5 @@ Loader.ahk automatically updates script.ahk to the latest version of Aery's fish
 
 Auras In Collection GIFS: https://sol-rng.fandom.com/wiki/Sol%27s_RNG_Wiki
 
+Biome Image Credits: https://www.solsstattracker.com / @mongooseee
+
