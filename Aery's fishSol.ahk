@@ -649,13 +649,6 @@ if (ifReplayPlugin) {
     Gui, Font, s11 cWhite Bold, Segoe UI
     Gui, Add, Progress, x180 y350 w241 h49 Center Background131A2B Disabled
     Gui, Add, Text, x190 y356 w220 h38 Center +0x200 Background2A4B8D gOpenNvidiaNotes, Clipping Tutorial
-
-    Gui, Font, s11 cWhite Bold, Segoe UI
-    Gui, Add, Progress, x180 y400 w241 h49 Center Background131A2B Disabled
-    Gui, Add, Text, x190 y406 w220 h38 Center +0x200 Background2A4B8D gDownloadAuras, Download Aura List
-    Gui, Font, s8 c8892A6 Normal, Segoe UI
-    Gui, Add, Text, x140 y450 w351 h140 BackgroundTrans, Downloads the aura list from https://github.com/knowaery/Aery-s-fishSol/blob/main/AuraList.ini. The auras in the aura list will be considered "globals" or "transcendents"
-
 }
 
 Gui, Tab, Links
@@ -701,6 +694,13 @@ Gui, Add, Text, x30 y470 w255 h40 Center +0x200 Background2A4B8D gOpenWebhookLis
 ; background for clear roblox logs button
 Gui, Add, Progress, x300 y465 w279 h51 Center Background131A2B Disabled
 Gui, Add, Text, x315 y470 w255 h40 Center +0x200 Background1B2438 gClearLogs, Clear Roblox Logs
+
+Gui, Font, s11 cWhite Bold, Segoe UI
+Gui, Add, Progress, x20 y514 w276 h51 Center Background131A2B Disabled
+Gui, Add, Text, x30 y517 w255 h38 Center +0x200 Background2A4B8D gDownloadAuras, Download Aura List
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x300 y520 w251 h140 BackgroundTrans, Downloads the aura list from Auralist.ini on the GitHub Page. The auras in the aura list will be considered "globals" or "transcendents"
+
 
 Gui, Tab, Credits
 
@@ -2726,6 +2726,7 @@ DownloadAuras:
     AuraListTrans := {}
     for i, aura in AuraListTransOrder
     AuraListTrans[aura] := 1
+    MsgBox, 64, Information, Successfully downloaded Aura List to %A_ScriptDir%
 return
 
 
