@@ -9,20 +9,10 @@ CoordMode, Pixel, Screen
 iconFilePath := A_ScriptDir "\img\icon.ico"
 fishSolSettingsFilePath := A_ScriptDir "\settings.ini"
 fishSolAuraFilePath := A_ScriptDir "\AuraList.ini"
-
 if (FileExist(iconFilePath)) {
     Menu, Tray, Icon, %iconFilePath%
 }
-/*
-AurasURL := "https://raw.githubusercontent.com/knowaery/Aery-s-fishSol/main/AuraList.ini"
-try {
-    UrlDownloadToFile, %AurasURL%, %fishSolAuraFilePath%
-} catch {
-    if !FileExist(fishSolAuraFilePath) {
-        MsgBox, 16, Error, Failed to get Aura List. Please download the Aura List from https://github.com/knowaery/Aery-s-fishSol/releases and place it into the files folder.
-    }
-}
-*/
+
 IniRead, AuraListOrderRaw, %fishSolAuraFilePath%, AuraListOrder, Order
 IniRead, AuraListTransOrderRaw, %fishSolAuraFilePath%, AuraListTransOrder, Order
 AuraListOrder := StrSplit(AuraListOrderRaw, ",")
@@ -38,8 +28,6 @@ EnabledAuras[aura] := 1
 AuraListTrans := {}
 for i, aura in AuraListTransOrder
     AuraListTrans[aura] := 1
-
-auracolor := 0
 
 if (biomeData = "") {
     biomeData := {}
@@ -113,16 +101,22 @@ biomeSelectorTime := 1000
 biomeSelectorInterval := 3660000
 biomeSelectorLastRun := 0
 autoWarp := false
+displayRuntime := false
 
 ; Failsafes & timers
 elapsed := 0
 globalFailsafeTimer := 0
 failsafeTime := 0
-autoRejoinFailsafeTime := 320
 restartMacroFailsafe := false
 restartMacroFailsafeTriggers := 0
 triggerDelayGlobal := 10000
 triggerDelayTrans := 20000
+restartWindowStart := 0
+restartWindowLength := 1200000
+restartMacroFailsafeTime := 5
+autoRejoin := false
+autoRejoinTime := 0
+autoRejoinInterval := 0
 
 ; Auras
 prevState := "None"
@@ -132,7 +126,6 @@ detectTrans := false
 autoUnequip := false
 auraFilter := false
 decideAuraClip := false
-ping4Aura := true
 
 ; Webhook stuff
 webhookURL := ""
@@ -230,22 +223,6 @@ if (FileExist(fishSolSettingsFilePath)) {
     if (tempAuraDetection != "ERROR")
         auraDetection := (tempAuraDetection = "true" || tempAuraDetection = "1")
 
-    IniRead, tempDetectGlobal, %fishSolSettingsFilePath%, Macro, detectGlobal
-    if (tempDetectGlobal != "ERROR")
-        detectGlobal := (tempDetectGlobal = "true" || tempDetectGlobal = "1")
-
-    IniRead, tempDetectTrans, %fishSolSettingsFilePath%, Macro, detectTrans
-    if (tempDetectTrans != "ERROR")
-        detectTrans := (tempDetectTrans = "true" || tempDetectTrans = "1")
-
-    IniRead, tempClipWebhook, %fishSolSettingsFilePath%, Macro, clipWebhook
-    if (tempClipWebhook != "ERROR")
-        clipWebhook := (tempClipWebhook = "true" || tempClipWebhook = "1")
-
-    IniRead, tempClipWebhookPing, %fishSolSettingsFilePath%, Macro, clipWebhookPing
-    if (tempClipWebhookPing != "ERROR")
-        clipWebhookPing := (tempClipWebhookPing = "true" || tempClipWebhookPing = "1")
-
     IniRead, tempGlobalTranscendentPing, %fishSolSettingsFilePath%, Macro, globalTranscendentPing
     if (tempGlobalTranscendentPing != "ERROR")
         globalTranscendentPing := (tempGlobalTranscendentPing = "true" || tempGlobalTranscendentPing = "1")
@@ -326,6 +303,34 @@ if (FileExist(fishSolSettingsFilePath)) {
     if (temprestartMacroFailsafePing != "ERROR")
         restartMacroFailsafePing := (temprestartMacroFailsafePing = "true" || temprestartMacroFailsafePing = "1")
 
+    IniRead, tempDisplayRuntime, %fishSolSettingsFilePath%, Macro, displayRuntime
+    if (tempDisplayRuntime != "ERROR")
+        displayRuntime := (tempDisplayRuntime = "true" || tempDisplayRuntime = "1")
+
+    IniRead, tempRejoinMacroFailsafe, %fishSolSettingsFilePath%, Macro, rejoinMacroFailsafe
+    if (tempRejoinMacroFailsafe != "ERROR")
+        tempRejoinMacroFailsafe := (tempRejoinMacroFailsafe = "true" || tempRejoinMacroFailsafe = "1")
+
+    IniRead, tempRestartMacroFailsafeTime, %fishSolSettingsFilePath%, Macro, restartMacroFailsafeTime
+    if (tempRestartMacroFailsafeTime != "ERROR" && tempRestartMacroFailsafeTime > 0)
+        tempRestartMacroFailsafeTime := tempRestartMacroFailsafeTime
+
+    IniRead, tempAutoRejoin, %fishSolSettingsFilePath%, Macro, autoRejoin
+    if (tempAutoRejoin != "ERROR")
+        tempAutoRejoin := (tempAutoRejoin = "true" || tempAutoRejoin = "1")
+
+    IniRead, tempAutoRejoinTime, %fishSolSettingsFilePath%, Macro, autorejoinTime
+    if (tempAutoRejoinTime != "ERROR" && tempAutoRejoinTime > 0)
+    {
+        autoRejoin := tempAutoRejoinTime
+    }
+
+    IniRead, tempAutoRejoinInterval, %fishSolSettingsFilePath%, Macro, autorejoinInterval
+    if (tempAutoRejoinInterval != "ERROR" && tempAutoRejoinInterval > 0)
+    {
+        autoRejoin := tempAutoRejoinInterval
+    }
+
     for i, aura in AuraListOrder {
         IniRead, savedVal, %fishSolSettingsFilePath%, EnabledAuras, %aura%, 1
         EnabledAuras[aura] := savedVal
@@ -334,6 +339,26 @@ if (FileExist(fishSolSettingsFilePath)) {
         IniRead, savedVal, %fishSolSettingsFilePath%, EnabledAuras, %aura%, 1
         EnabledAuras[aura] := savedVal
     }
+}
+
+ifReplayPlugin := FileExist(A_ScriptDir "\plugins\AuraReplay.ahk")
+
+if (FileExist(fishSolSettingsFilePath) && (ifReplayPlugin)) {
+    IniRead, tempDetectGlobal, %fishSolSettingsFilePath%, Macro, detectGlobal
+    if (tempDetectGlobal != "ERROR")
+        detectGlobal := (tempDetectGlobal = "true" || tempDetectGlobal = "1")
+
+    IniRead, tempDetectTrans, %fishSolSettingsFilePath%, Macro, detectTrans
+    if (tempDetectTrans != "ERROR")
+        detectTrans := (tempDetectTrans = "true" || tempDetectTrans = "1")
+
+    IniRead, tempClipWebhook, %fishSolSettingsFilePath%, Macro, clipWebhook
+    if (tempClipWebhook != "ERROR")
+        clipWebhook := (tempClipWebhook = "true" || tempClipWebhook = "1")
+
+    IniRead, tempClipWebhookPing, %fishSolSettingsFilePath%, Macro, clipWebhookPing
+    if (tempClipWebhookPing != "ERROR")
+        clipWebhookPing := (tempClipWebhookPing = "true" || tempClipWebhookPing = "1")
 }
 
 
@@ -390,252 +415,295 @@ loop % Devs.Length()
     }
 }
 
-Gui, Color, 041024
+Gui, Color, 0B0F1A
+Gui, Margin, 0, 0
 
-Gui, Font, s30 cWhite Bold, Segoe UI
 Gui, Font, s17 cWhite Bold, Segoe UI
-Gui, Add, Text, x0 y8 w600 h45 Center BackgroundTrans c0xFFAA00, Aery's fishSol v1.9
-
-Gui, Font, s9 cWhite Normal, Segoe UI
-
-Gui, Color, 041024
-
+Gui, Add, Text, x0 y8 w600 h45 Center BackgroundTrans c0xFFAA00, Aery's fishSol V2-pre
 Gui, Font, s10 cWhite Normal Bold
 
-tabList := "Main"
-tabList .= "|Misc"
-tabList .= "|Auras"
-tabList .= "|Links"
-tabList .= "|Credits"
-tabList .= "|Extra"
+tabNames := ["Main", "Misc"]
+if (ifReplayPlugin)
+    tabNames.Push("Replay")
+tabNames.Push("Links", "Credits", "Extra")
+tabList := ""
+for i, n in tabNames
+    tabList .= (i > 1 ? "|" : "") . n
 
-Gui, Add, Tab3, x15 y55 w570 h500 vMainTabs gTabChange c0xFFFFFF, %tabList%
+;tabW := 560 // tabNames.Length()
+tabW := 600 // tabNames.Length()
+Loop % tabNames.Length() {
+    n := tabNames[A_Index]
+    tx := 0 + (A_Index - 1) * tabW
+    col := (A_Index = 1) ? "FFAA00" : "8892A6"
+    barCol := (A_Index = 1) ? "FFAA00" : "131A2B"
+    Gui, Font, s10 c%col% Bold, Segoe UI
+    Gui, Add, Text, x%tx% y45 w%tabW% h25 Center +0x200 BackgroundTrans gTabClick vTabBtn_%n%, %n%
+    Gui, Add, Progress, x%tx% y80 w%tabW% h2 Background131A2B c%barCol% -Theme Disabled vTabBar_%n%, 100
+}
+
+
+Gui, Add, Tab, -Theme -Border x-500 y44 w10000 h10000 c0B0F1A vMainTabs, %tabList%
+
 Gui, Tab, Main
-
+Gui, Add, Progress, x20 y92 w200 h120 Background131A2B -Theme Disabled
 Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, GroupBox, x30 y85 w185 h120 cWhite, Control Panel
-Gui, Font, s11 cWhite Bold
-Gui, Add, Text, x45 y110 w60 h25 BackgroundTrans, Status:
-Gui, Add, Text, x98 y110 w150 h25 vStatusText BackgroundTrans c0xFF4444, Stopped
+Gui, Add, Text, x35 y101 w170 h20 BackgroundTrans, Control Panel
+Gui, Add, Text, x35 y124 w55 h20 BackgroundTrans, Status:
+Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+Gui, Add, Text, x92 y124 w115 h20 BackgroundTrans vStatusText, Stopped
+Gui, Font, s12 cWhite Bold, Segoe UI
+Gui, Add, Text, x35 y150 w80 h34 Center +0x200 Background00C26E gStartScript vStartBtn, Start
+Gui, Add, Text, x125 y150 w80 h34 Center +0x200 BackgroundB3303A gCloseScript vStopBtn, Stop
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x35 y192 w170 h14 BackgroundTrans, Resolution: 1080p
 
+Gui, Add, Progress, x235 y92 w345 h120 Background131A2B -Theme Disabled
 Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, Button, x45 y140 w70 h35 gStartScript vStartBtn c0x00AA00 +0x8000, Start
-Gui, Add, Button, x125 y140 w70 h35 gCloseScript vStopBtn c0xFF4444 +0x8000, Stop
-Gui, Add, Text, x45 y180 w80 h25 BackgroundTrans, Resolution:
-Gui, Font, s11 cWhite Bold
-Gui, Add, Text, x120 y178 w80 h25 BackgroundTrans, 1080p
+Gui, Add, Text, x250 y104 w200 h20 BackgroundTrans, Restart Macro Failsafe
+Gui, Add, Text, x495 y100 w70 h26 Center +0x200 Background1B2438 gToggleRestartMacroFailsafe vRestartMacroFailsafeBtn, Toggle
+Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+Gui, Add, Text, x455 y104 w35 h20 Right BackgroundTrans vRestartMacroFailsafeStatus, OFF
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x250 y132 w315 h60 BackgroundTrans, (During Macro) Automatically restarts the macro if nothing happens for 5 minutes. Before restarting, it skips the remaining fishing loops and sells all your fish.
+Gui, Font, s11 cWhite Bold, Segoe UI
+Gui, Add, Text, x250 y180 w140 h28 Center +0x200 Background2A4B8D gOpenRestartMacroOptions, Options
 
-Gui, Font, s11 cWhite Bold
-Gui, Add, GroupBox, x235 y85 w330 h120 cWhite, Restart Macro Failsafe
-Gui, Font, s9 cWhite Normal
-Gui, Add, Text, x247 y105 h45 w295 BackgroundTrans c0xCCCCCC, (During Macro) Toggle if you want the macro to automatically restart if it detects that nothing has happened in 4 minutes.
-Gui, Font, s10 cWhite Bold
-Gui, Add, Button, x250 y160 w80 h25 gToggleRestartMacroFailsafe vRestartMacroFailsafeBtn, Toggle
-Gui, Font, s10 c0xCCCCCC Bold, Segoe UI
-Gui, Add, Text, x340 y163 w60 h25 vRestartMacroFailsafeStatus BackgroundTrans, OFF
+Gui, Add, Progress, x20 y220 w560 h130 Background131A2B -Theme Disabled
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Text, x35 y229 w530 h20 BackgroundTrans, Loop Count Settings
+Gui, Add, Text, x35 y254 w150 h20 BackgroundTrans, Fishing Loop Count:
+Gui, Add, Text, x35 y284 w150 h20 BackgroundTrans, Sell Loop Count:
+Gui, Add, Text, x35 y314 w100 h20 BackgroundTrans, Pathing Mode:
+Gui, Font, s10 cBlack Bold, Segoe UI
+Gui, Add, Edit, x190 y250 w60 h26 -E0x200 +Border BackgroundWhite Number vMaxLoopInput gUpdateLoopCount, %maxLoopCount%
+Gui, Add, Edit, x190 y280 w60 h26 -E0x200 +Border BackgroundWhite Number vFishingLoopInput gUpdateLoopCount, %fishingLoopCount%
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x262 y256 w310 h16 BackgroundTrans, (How many times to fish before selling. Default: 30)
+Gui, Add, Text, x262 y286 w310 h16 BackgroundTrans, (There are 56 fish in the game. Default: 15)
+Gui, Font, s11 cFFAA00 Bold, Segoe UI
+Gui, Add, Text, x140 y313 w140 h22 BackgroundTrans, VIP Pathing
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Text, x300 y314 w150 h20 BackgroundTrans, AZERTY Pathing:
+Gui, Add, Text, x495 y310 w70 h26 Center +0x200 Background1B2438 gToggleAzertyPathing vAzertyPathingBtn, Toggle
+Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+Gui, Add, Text, x455 y314 w35 h20 Right BackgroundTrans vAzertyPathingStatus, OFF
 
-Gui, Add, GroupBox, x30 y215 w535 h120 cWhite, Loop Count Settings
-Gui, Font, s10 cWhite Bold
-Gui, Add, Text, x45 y240 w180 h25 BackgroundTrans, Fishing Loop Count:
-Gui, Add, Edit, x220 y238 w60 h25 vMaxLoopInput gUpdateLoopCount Number Background0xD3D3D3 cBlack, %maxLoopCount%
-Gui, Font, s8 c0xCCCCCC
-Gui, Add, Text, x285 y242 w270 h15 BackgroundTrans, (How many times to fish before selling. Default: 30)
-Gui, Font, s10 cWhite Bold
-Gui, Add, Text, x45 y270 w180 h25 BackgroundTrans, Sell Loop Count:
-Gui, Add, Edit, x220 y268 w60 h25 vFishingLoopInput gUpdateLoopCount Number Background0xD3D3D3 cBlack, %fishingLoopCount%
-Gui, Font, s8 c0xCCCCCC
-Gui, Add, Text, x285 y272 w270 h15 BackgroundTrans, (There's is 56 Fish in the game. Default: 15)   
+Gui, Add, Progress, x20 y360 w210 h130 Background131A2B -Theme Disabled
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Text, x35 y397 w180 h20 BackgroundTrans, Hotkeys
+Gui, Font, s9 cFFAA00 Bold, Segoe UI
+Gui, Add, Text, x35 y369 w180 h50 BackgroundTrans, Roblox MUST be in fullscreen mode
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x35 y416 w180 h68 BackgroundTrans, F1 = Start Macro`nF2 = Start AutoCraft`nF3 = Stop Macro / AutoCraft`nF4 = Stop Aura Webhook or Clip`nF6 = Join Private Server Link
 
-Gui, Font, s10 cWhite Bold
-Gui, Add, Text, x45 y301 w120 h25 BackgroundTrans, Pathing Mode:
-Gui, Font, s14 cWhite Bold
-Gui, Add, Text, x145 y296 w135 h25 BackgroundTrans, VIP Pathing
+Gui, Add, Progress, x20 y498 w210 h52 Background131A2B -Theme Disabled
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Text, x35 y507 w180 h20 BackgroundTrans, How to Close Collection
+Gui, Font, s10 cBlack Bold, Segoe UI
+Gui, Add, DropDownList, x35 y527 w180 vCloseCollectionVersion gCloseCollectionType, \ Key/UI Navigation|Click
+GuiControl, ChooseString, CloseCollectionVersion, %closeCollectionType%
 
-Gui, Font, s10 cWhite Bold
-Gui, Add, Text, x295 y301 w120 h25 BackgroundTrans, AZERTY Pathing:
-Gui, Add, Button, x415 y298 w80 h25 gToggleAzertyPathing vAzertyPathingBtn, Toggle
-Gui, Font, s10 c0xCCCCCC Bold, Segoe UI
-Gui, Add, Text, x510 y303 w60 h25 vAzertyPathingStatus BackgroundTrans, OFF
-
-
-Gui, Font, s11 cWhite Bold
-Gui, Add, GroupBox, x250 y343 w315 h197, Advanced Fishing Detection
-Gui, Font, s10 cWhite Bold
-Gui, Add, Button, x270 y380 w80 h25 gToggleAdvancedFishingDetection vAdvancedFishingDetectionBtn, Toggle
-Gui, Font, s10 c0xCCCCCC Bold, Segoe UI
-Gui, Add, Text, x360 y384 w60 h25 vAdvancedFishingDetectionStatus BackgroundTrans, OFF
-Gui, Font, s10 cWhite Bold
-Gui, Add, Text, x400 y384 w80 h25 BackgroundTrans, Pixels:
-Gui, Add, Edit, x455 y380 w75 h25 vAdvancedThresholdInput gUpdateAdvancedThreshold Number Background0xD3D3D3 cBlack, %advancedFishingThreshold%
-Gui, Font, s9 cWhite Bold
-Gui, Add, Text, x270 y415 w260 cWhite BackgroundTrans, Advanced Detection Threshold -
-Gui, Font, s9 cWhite Normal
-Gui, Add, Text, x270 y435 w270 h40 BackgroundTrans c0xCCCCCC, Customize how many pixels are left in the fishing range before clicking.
-Gui, Font, s9 cWhite Bold
-Gui, Add, Text, x453 y416 w120 BackgroundTrans c0xFF4444, Max : 40 Pixels
-Gui, Font, s9 c0xCCCCCC Normal
-Gui, Add, Text, x270 y470 w285 h30 BackgroundTrans, Advanced Fishing Detection uses a system that clicks slightly before the bar exits the fish range, making the catch rate higher than ever.
-Gui, Font, s9 c0x00D4FF Bold
-Gui, Add, Text, x297 y503 w515 h30 BackgroundTrans c0x00D4FF, [ Recommended For Lower End Devices ]
-
-Gui, Font, s10 c0xCCCCCC Bold
-Gui, Add, Text, x30 y355 w205 h95 BackgroundTrans, Roblox MUST be in fullscreen mode
-Gui, Font, s8 c0xCCCCCC
-Gui, Add, Text, x30 y400 w5000 h15 BackgroundTrans, Hotkeys:
-Gui, Add, Text, x30 y415 w5000 h15 BackgroundTrans, F1=Start Macro - F2=Start AutoCraft  
-Gui, Add, Text, x30 y430 w5000 h15 BackgroundTrans, F3=Stop Macro/AutoCraft
-Gui, Add, Text, x30 y445 w500 h20 BackgroundTrans, F4=Stop Webhook or Clip
-Gui, Add, Text, x30 y460 w500 h20 BackgroundTrans, F6=Join Private Server Link
-
-Gui, Font, s10 cWhite Bold
-Gui, Add, GroupBox, x30 y485 w205 h55 cWhite, How to Close Collection
-Gui, Add, DropDownList, x45 y507 w150 h125 vCloseCollectionVersion gCloseCollectionType, \ Key/UI Navigation|Click
-GuiControl, Choose, CloseCollectionVersion, %closeCollectionType%
+Gui, Add, Progress, x240 y360 w340 h190 Background131A2B -Theme Disabled
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Text, x255 y369 w310 h20 BackgroundTrans, Advanced Fishing Detection
+Gui, Add, Text, x255 y392 w75 h20 BackgroundTrans, Enabled
+Gui, Add, Text, x375 y388 w70 h26 Center +0x200 Background1B2438 gToggleAdvancedFishingDetection vAdvancedFishingDetectionBtn, Toggle
+Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+Gui, Add, Text, x335 y392 w35 h20 Right BackgroundTrans vAdvancedFishingDetectionStatus, OFF
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Text, x452 y392 w50 h20 BackgroundTrans, Pixels:
+Gui, Font, s10 cBlack Bold, Segoe UI
+Gui, Add, Edit, x505 y388 w60 h26 -E0x200 +Border BackgroundWhite Number vAdvancedThresholdInput gUpdateAdvancedThreshold, %advancedFishingThreshold%
+Gui, Font, s9 cWhite Bold, Segoe UI
+Gui, Add, Text, x255 y424 w200 h16 BackgroundTrans, Advanced Detection Threshold
+Gui, Font, s9 c0xFF4444 Bold, Segoe UI
+Gui, Add, Text, x455 y424 w110 h16 BackgroundTrans, Max: 40 Pixels
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x255 y444 w310 h28 BackgroundTrans, Customize how many pixels are left in the fishing range before clicking.
+Gui, Add, Text, x255 y480 w310 h40 BackgroundTrans, Advanced Fishing Detection uses a system that clicks slightly before the bar exits the fish range, making the catch rate higher than ever.
+Gui, Font, s9 c00D4FF Bold, Segoe UI
+Gui, Add, Text, x255 y526 w310 h16 BackgroundTrans, [ Recommended For Lower End Devices ]
 
 Gui, Tab, Misc
 
-Gui, Font, s11 cWhite Bold
-Gui, Add, GroupBox, x22 y90 w270 h195 cWhite, Auto-Unequip
-Gui, Font, s9 cWhite Normal
-Gui, Add, Text, x35 y110 h45 w250 BackgroundTrans c0xCCCCCC, Automatically unequip rolled auras when an aura is equipped. Prevents lag and possible macro issues.
-Gui, Add, Text, x35 y210 h45 w250 BackgroundTrans c0xCCCCCC, Equips "Nothing" instead of equipping and unequipping your first aura in your storage.
+Gui, Add, Progress, x20 y92 w270 h175 Background131A2B -Theme Disabled
 Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, Text, x32 y190 h45 w240 BackgroundTrans, Use "Nothing" Aura.
-Gui, Font, s10 cWhite Bold
-Gui, Add, Button, x35 y160 w80 h25 gToggleAutoUnequip vAutoUnequipBtn, Toggle
-Gui, Add, Button, x35 y245 w80 h25 gToggleUseNothing vUseNothingBtn, Toggle
-Gui, Font, s10 c0xCCCCCC Bold, Segoe UI
-Gui, Add, Text, x130 y163 w60 h25 vAutoUnequipStatus BackgroundTrans, OFF
-Gui, Add, Text, x130 y248 w60 h25 vUseNothingStatus BackgroundTrans, OFF
+Gui, Add, Text, x35 y104 w125 h20 BackgroundTrans, Auto-Unequip
+Gui, Add, Text, x205 y100 w70 h26 Center +0x200 Background1B2438 gToggleAutoUnequip vAutoUnequipBtn, Toggle
+Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+Gui, Add, Text, x165 y104 w35 h20 Right BackgroundTrans vAutoUnequipStatus, OFF
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x35 y132 w240 h48 BackgroundTrans, Automatically unequip rolled auras when an aura is equipped. Prevents lag and possible macro issues.
 
-Gui, Font, s11 cWhite Bold
-Gui, Add, GroupBox, x22 y291 w270 h230 cWhite, Biome Devices:
-Gui, Font, s9 c0xCCCCCC Normal
-Gui, Add, Text, x37 y313 w250 h50 BackgroundTrans, (During Macro) Toggle which biome devices you want the macro to use (Strange Controller, Biome Randomizer, Biome Selector)
-
+Gui, Font, s9 cWhite Bold, Segoe UI
+Gui, Add, Text, x35 y194 w125 h20 BackgroundTrans, Use "Nothing" Aura
 Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, Text, x30 y370 w120 h25 BackgroundTrans, Strange Controller:
-Gui, Add, Button, x157 y370 w80 h25 gToggleStrangeController vStrangeControllerBtn, Toggle
-Gui, Font, s10 c0xCCCCCC Bold, Segoe UI
-Gui, Add, Text, x257 y375 w60 h25 vStrangeControllerStatus BackgroundTrans, OFF
-Gui, Font, s9 cWhite Normal
-Gui, Add, Text, x30 y388 w500 h40 BackgroundTrans c0xCCCCCC,Uses every 21 minutes
+Gui, Add, Text, x205 y190 w70 h26 Center +0x200 Background1B2438 gToggleUseNothing vUseNothingBtn, Toggle
+Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+Gui, Add, Text, x165 y194 w35 h20 Right BackgroundTrans vUseNothingStatus, OFF
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x35 y220 w240 h40 BackgroundTrans, Equips "Nothing" instead of equipping and unequipping your first aura in your storage.
 
+Gui, Add, Progress, x20 y275 w270 h255 Background131A2B -Theme Disabled
 Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, Text, x30 y410 w125 h25 BackgroundTrans, Biome Randomizer:
-Gui, Add, Button, x157 y410 w80 h25 gToggleBiomeRandomizer vBiomeRandomizerBtn, Toggle
-Gui, Font, s10 c0xCCCCCC Bold, Segoe UI
-Gui, Add, Text, x257 y413 w60 h25 vBiomeRandomizerStatus BackgroundTrans, OFF
-Gui, Font, s9 cWhite Normal
-Gui, Add, Text, x30 y428 w500 h40 BackgroundTrans c0xCCCCCC,Uses every 36 minutes
+Gui, Add, Text, x35 y284 w240 h20 BackgroundTrans, Biome Devices
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x35 y300 w240 h40 BackgroundTrans, (During Macro) Toggle which biome devices you want the macro to use (Strange Controller, Biome Randomizer, Biome Selector)
 
+Gui, Font, s9 cWhite Bold, Segoe UI
+Gui, Add, Text, x35 y352 w125 h20 BackgroundTrans, Strange Controller
 Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, Text, x30 y450 w150 h25 BackgroundTrans, Biome Selector:
-Gui, Font, s10 cWhite Bold
-Gui, Add, Button, x157 y450 w80 h25 gToggleBiomeSelector vBiomeSelectorBtn, Toggle
-Gui, Font, s10 c0xCCCCCC Bold, Segoe UI
-Gui, Add, Text, x257 y455 w60 h25 vBiomeSelectorStatus BackgroundTrans, OFF
-Gui, Font, s9 cWhite Normal
-Gui, Add, Text, x30 y468 w500 h40 BackgroundTrans c0xCCCCCC,Uses every 61 minutes.
-Gui, Font, s10 cWhite Bold
-Gui, Add, DropDownList, x30 y487 w100 h200 vSelectedBiome gUpdateSelectedBiome, Windy|Snowy|Rainy|Heaven|Hell|Starfall|Corruption|SandStorm|Null
+Gui, Add, Text, x205 y348 w70 h26 Center +0x200 Background1B2438 gToggleStrangeController vStrangeControllerBtn, Toggle
+Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+Gui, Add, Text, x165 y352 w35 h20 Right BackgroundTrans vStrangeControllerStatus, OFF
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x35 y366 w240 h14 BackgroundTrans, Uses every 21 minutes
 
-Gui, Font, s11 cWhite Bold
-Gui, Add, GroupBox, x307 y90 w270 h155 cWhite, Auto Use Skips in Cyberspace
-Gui, Font, s9 cWhite Normal
-Gui, Add, Text, x317 y112 h45 w255 BackgroundTrans c0xCCCCCC, (During Macro) Automatically detects if you are in Cyberspace and uses a Transcendent Potion or Warp Potion.
-Gui, Font, s10 cWhite Bold
-Gui, Add, Button, x320 y170 w80 h25 gToggleAutoWarp vAutoWarpBtn, Toggle
-Gui, Font, s10 cWhite Bold
-Gui, Add, Text, x320 y211 w148 h155 BackGroundTrans, Potion Type:
-Gui, Font, s10 c0xCCCCCC Bold, Segoe UI
-Gui, Add, Text, x415 y173 w60 h25 vAutoWarpStatus BackgroundTrans, OFF
-Gui, Add, DropDownList, x410 y207 w148 vSkipPotionType gskipType, Warp Potion|Transcendent Potion
-GuiControl, Choose, SkipPotionType, %skipType%
-
-Gui, Tab, Auras
-
-Gui, Font, s13 cWhite Bold, Segoe UI
-Gui, Add, Button, x100 y500 w170 h35 gOpenNvidiaNotes, Clipping Tutorial
-Gui, Add, Button, x310 y500 w150 h35 gOpenAuraFilter, Aura Filter
-
-Gui, Font, s11 cWhite Bold
-Gui, Add, GroupBox, x33 y125 w240 h141 cWhite, Aura Detection
-Gui, Font, s9 c0xCCCCCC Normal
-Gui, Add, Text, x45 y145 w225 h131 BackgroundTrans c0xCCCCCC, Detects the most recent aura equipped. This will NOT work if the aura is automatically deleted. If you want to be pinged for a global/transcendent, enable Aura Detection Ping in Webhook Options.
+Gui, Font, s9 cWhite Bold, Segoe UI
+Gui, Add, Text, x35 y398 w125 h20 BackgroundTrans, Biome Randomizer
 Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, Button, x45 y222 w80 h25 gToggleAuraDetection vAuraDetectionBtn, Toggle
-Gui, Font, s10 c0xCCCCCC Bold, Segoe UI
-Gui, Add, Text, x143 y227 w60 h25 vAuraDetectionStatus BackgroundTrans, OFF
+Gui, Add, Text, x205 y394 w70 h26 Center +0x200 Background1B2438 gToggleBiomeRandomizer vBiomeRandomizerBtn, Toggle
+Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+Gui, Add, Text, x165 y398 w35 h20 Right BackgroundTrans vBiomeRandomizerStatus, OFF
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x35 y412 w240 h14 BackgroundTrans, Uses every 36 minutes
 
-Gui, Font, s11 cWhite Bold
-Gui, Add, GroupBox, x293 y125 w270 h141 cWhite, Toggle Aura Filter
-Gui, Font, s9 c0xCCCCCC Normal
-Gui, Add, Text, x305 y145 w255 h131 BackgroundTrans c0xCCCCCC, Enables Aura Filter. With Aura Filter enabled, only the globals that are toggled in the Aura Filter will be sent a webhook/clip for. Transcendents are not affected by the Aura Filter.
+Gui, Font, s9 cWhite Bold, Segoe UI
+Gui, Add, Text, x35 y444 w125 h20 BackgroundTrans, Biome Selector
 Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, Button, x305 y222 w80 h25 gToggleAuraFilter vAuraFilterBtn, Toggle
-Gui, Font, s10 c0xCCCCCC Bold, Segoe UI
-Gui, Add, Text, x403 y227 w60 h25 vAuraFilterStatus BackgroundTrans, OFF
+Gui, Add, Text, x205 y440 w70 h26 Center +0x200 Background1B2438 gToggleBiomeSelector vBiomeSelectorBtn, Toggle
+Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+Gui, Add, Text, x165 y444 w35 h20 Right BackgroundTrans vBiomeSelectorStatus, OFF
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x35 y458 w240 h14 BackgroundTrans, Uses every 61 minutes.
+Gui, Font, s10 cBlack Bold, Segoe UI
+Gui, Add, DropDownList, x35 y478 w120 vSelectedBiome gUpdateSelectedBiome, Windy|Snowy|Rainy|Heaven|Hell|Starfall|Corruption|SandStorm|Null
 
-Gui, Font, s14 cWhite Bold, Segoe UI
-Gui, Add, Text, x33 y93 w400 h75 BackgroundTrans, [ Aura Detection ]
+Gui, Add, Progress, x310 y92 w270 h135 Background131A2B -Theme Disabled
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Text, x325 y104 w125 h20 BackgroundTrans, Auto Use Skips
+Gui, Add, Text, x495 y100 w70 h26 Center +0x200 Background1B2438 gToggleAutoWarp vAutoWarpBtn, Toggle
+Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+Gui, Add, Text, x455 y104 w35 h20 Right BackgroundTrans vAutoWarpStatus, OFF
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x325 y132 w240 h48 BackgroundTrans, (During Macro) Automatically detects if you are in Cyberspace and uses a Transcendent Potion or Warp Potion.
+Gui, Font, s9 cWhite Bold, Segoe UI
+Gui, Add, Text, x325 y194 w90 h20 BackgroundTrans, Potion Type:
+Gui, Font, s10 cBlack Bold, Segoe UI
+Gui, Add, DropDownList, x410 y190 w155 vSkipPotionType gskipType, Warp Potion|Transcendent Potion
+GuiControl, ChooseString, SkipPotionType, %skipType%
+
+Gui, Add, Progress, x310 y235 w270 h110 Background131A2B -Theme Disabled
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Text, x325 y247 w125 h20 BackgroundTrans, Aura Detection
+Gui, Add, Text, x495 y243 w70 h26 Center +0x200 Background1B2438 gToggleAuraDetection vAuraDetectionBtn, Toggle
+Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+Gui, Add, Text, x455 y247 w35 h20 Right BackgroundTrans vAuraDetectionStatus, OFF
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x325 y270 w240 h64 BackgroundTrans, Detects the most recent aura equipped and sends a webhook (requires a Webhook URL).
+Gui, Add, Text, x325 y300 w240 h64 BackgroundTrans, To enable being pinged for equipping a global/transcendent, enable Aura Detection Ping in Webhook Options.
+
+Gui, Add, Progress, x310 y353 w270 h178 Background131A2B -Theme Disabled
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Text, x325 y365 w125 h20 BackgroundTrans, Aura Filter
+Gui, Add, Text, x495 y361 w70 h26 Center +0x200 Background1B2438 gToggleAuraFilter vAuraFilterBtn, Toggle
+Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+Gui, Add, Text, x455 y365 w35 h20 Right BackgroundTrans vAuraFilterStatus, OFF
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x325 y393 w240 h50 BackgroundTrans, Enables Aura Filter. With Aura Filter enabled, only the globals that are toggled in the Aura Filter will be sent a webhook/clip for.
+Gui, Add, Text, x325 y448 w240 h28 BackgroundTrans, Transcendents are not affected by the Aura Filter.
 Gui, Font, s11 cWhite Bold, Segoe UI
-Gui, Add, Text, x365 y93 w515 h135 BackgroundTrans,Clip Type:
-Gui, Font, s10 c0xCCCCCC Bold, Segoe UI
-Gui, Add, DropDownList, x440 y93 w128 vClipVersion gclipType, Nvidia: Alt + F10
-GuiControl, Choose, ClipVersion, %clipType%
+Gui, Add, Text, x325 y491 w240 h32 Center +0x200 Background2A4B8D gOpenAuraFilter, Open Aura Filter
 
-Gui, Font, s11 cWhite Bold, Segoe UI
-Gui, Add, GroupBox, x33 y280 w534 h100 cWhite, Clip Globals
-Gui, Font, s10 c0xCCCCCC Normal
-Gui, Add, Text, x45 y300 w515 h135 BackgroundTrans, Automatically clips with Nvidia's Instant Replay when detecting a Global has been equipped. (Works for Biome Native Globals and Limbo Globals)
-Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, Button, x45 y339 w80 h25 gToggleDetectGlobal vDetectGlobalBtn, Toggle
-Gui, Font, s10 c0xCCCCCC Bold, Segoe UI
-Gui, Add, Text, x143 y341 w70 h25 vDetectGlobalStatus BackgroundTrans, OFF
+if (ifReplayPlugin) {
+    Gui, Tab, Replay
 
-Gui, Font, s11 cWhite Bold
-Gui, Add, GroupBox, x33 y385 w534 h100 cWhite, Clip Transcendents
-Gui, Font, s10 c0xCCCCCC Normal
-Gui, Add, Text, x45 y405 w515 h145 BackgroundTrans, Automatically clips with Nvidia's Instant Replay when detecting a Transcendent has been equipped. Also gives a special webhook!
-Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, Button, x45 y445 w80 h25 gToggleDetectTrans vDetectTransBtn, Toggle
-Gui, Font, s10 c0xCCCCCC Bold, Segoe UI
-Gui, Add, Text, x143 y448 w70 h25 vDetectTransStatus BackgroundTrans, OFF
+    Gui, Add, Progress, x20 y92 w560 h56 Background131A2B -Theme Disabled
+    Gui, Font, s14 cFFAA00 Bold, Segoe UI
+    Gui, Add, Text, x35 y104 w250 h30 BackgroundTrans, Aura Replay
+    Gui, Font, s10 cWhite Bold, Segoe UI
+    Gui, Add, Text, x330 y110 w90 h20 BackgroundTrans, Clip Type:
+    Gui, Font, s10 cBlack Bold, Segoe UI
+    Gui, Add, DropDownList, x420 y106 w145 vClipVersion gclipType, Nvidia: Alt + F10
+    GuiControl, ChooseString, ClipVersion, %clipType%
 
+    Gui, Add, Progress, x20 y156 w560 h90 Background131A2B -Theme Disabled
+    Gui, Font, s10 cWhite Bold, Segoe UI
+    Gui, Add, Text, x35 y168 w415 h20 BackgroundTrans, Clip Globals
+    Gui, Add, Text, x495 y164 w70 h26 Center +0x200 Background1B2438 gToggleDetectGlobal vDetectGlobalBtn, Toggle
+    Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+    Gui, Add, Text, x455 y168 w35 h20 Right BackgroundTrans vDetectGlobalStatus, OFF
+    Gui, Font, s8 c8892A6 Normal, Segoe UI
+    Gui, Add, Text, x35 y196 w530 h40 BackgroundTrans, Automatically clips with Nvidia's Instant Replay when detecting a Global has been equipped. (Works for Biome Native Globals and Limbo Globals)
+
+    Gui, Add, Progress, x20 y254 w560 h90 Background131A2B -Theme Disabled
+    Gui, Font, s10 cWhite Bold, Segoe UI
+    Gui, Add, Text, x35 y266 w415 h20 BackgroundTrans, Clip Transcendents
+    Gui, Add, Text, x495 y262 w70 h26 Center +0x200 Background1B2438 gToggleDetectTrans vDetectTransBtn, Toggle
+    Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+    Gui, Add, Text, x455 y266 w35 h20 Right BackgroundTrans vDetectTransStatus, OFF
+    Gui, Font, s8 c8892A6 Normal, Segoe UI
+    Gui, Add, Text, x35 y294 w530 h40 BackgroundTrans, Automatically clips with Nvidia's Instant Replay when detecting a Transcendent has been equipped. Also gives a special webhook!
+
+    Gui, Font, s11 cWhite Bold, Segoe UI
+    Gui, Add, Progress, x180 y350 w241 h49 Center Background131A2B Disabled
+    Gui, Add, Text, x190 y356 w220 h38 Center +0x200 Background2A4B8D gOpenNvidiaNotes, Clipping Tutorial
+
+    Gui, Font, s11 cWhite Bold, Segoe UI
+    Gui, Add, Progress, x180 y400 w241 h49 Center Background131A2B Disabled
+    Gui, Add, Text, x190 y406 w220 h38 Center +0x200 Background2A4B8D gDownloadAuras, Download Aura List
+    Gui, Font, s8 c8892A6 Normal, Segoe UI
+    Gui, Add, Text, x140 y450 w351 h140 BackgroundTrans, Downloads the aura list from https://github.com/knowaery/Aery-s-fishSol/blob/main/AuraList.ini. The auras in the aura list will be considered "globals" or "transcendents"
+
+}
 
 Gui, Tab, Links
-Gui, Add, Text, x35 y95 w150 h25 BackgroundTrans, Private Server Link:
-Gui, Add, Edit, x35 y120 w515 h25 vPrivateServerInput gUpdatePrivateServer Background0xD3D3D3 cBlack, %privateServerLink%
 
-Gui, Font, s10 cWhite Normal Bold
-Gui, Add, Text, x35 y155 w200 h25 BackgroundTrans, Discord Webhook URL:
-Gui, Add, Edit, x35 y180 w515 h25 vWebhookInput gUpdateWebhook Background0xD3D3D3 cBlack, %webhookURL%
-Gui, Font, s8 c0xCCCCCC Normal
-Gui, Add, Text, x35 y210 w500 h15 BackgroundTrans, Paste your Discord Webhook URL here to be notified of actions happening in real time.
 
-Gui, Font, s10 cWhite Normal Bold
-Gui, Add, Text, x35 y230 w200 h25 BackgroundTrans, Discord USERID:
-Gui, Add, Edit, x35 y255 w515 h25 vUserIDInput gUpdateUserID Background0xD3D3D3 cBlack, %webhookID%
-Gui, Font, s8 c0xCCCCCC Normal
-Gui, Add, Text, x35 y285 w500 h15 BackgroundTrans, Paste your Discord USERID here to be pinged of actions happening in real time.
 
-Gui, Font, s11 cWhite Bold
-Gui, Add, GroupBox, x33 y310 w534 h110 cWhite, Biome Detection
-Gui, Font, s10 c0xCCCCCC Normal
-Gui, Add, Text, x45 y330 w500 h145 BackgroundTrans, (During Macro) Detects your current biome and sends a webhook. Mentions everyone when a Glitch, Dreamspace, or Cyberspace is detected. Only detects when you are macroing.
+Gui, Add, Progress, x20 y92 w560 h88 Background131A2B -Theme Disabled
 Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, Button, x45 y385 w80 h25 gToggleBiomeDetect vBiomeDetectBtn, Toggle
-Gui, Font, s10 c0xCCCCCC Bold, Segoe UI
-Gui, Add, Text, x143 y388 w70 h25 vBiomeDetectStatus BackgroundTrans, OFF
-Gui, Font, s11 cWhite Bold, Segoe UI4
-Gui, Add, Button, x405 y385 w100 h25 gClearLogs, Clear Logs
+Gui, Add, Text, x35 y100 w300 h20 BackgroundTrans, Private Server Link
+Gui, Font, s10 cBlack Bold, Segoe UI
+Gui, Add, Edit, x35 y123 w530 h26 -E0x200 +Border BackgroundWhite vPrivateServerInput gUpdatePrivateServer, %privateServerLink%
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x35 y155 w530 h16 BackgroundTrans, Paste your Roblox Private Server link here.
 
-Gui, Font, s14 cWhite Bold, Segoe UI4
-Gui, Add, Button, x205 y490 w190 h40 gOpenWebhookList, Webhook Options
+Gui, Add, Progress, x20 y188 w560 h88 Background131A2B -Theme Disabled
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Text, x35 y196 w300 h20 BackgroundTrans, Discord Webhook URL
+Gui, Font, s10 cBlack Bold, Segoe UI
+Gui, Add, Edit, x35 y219 w530 h26 -E0x200 +Border BackgroundWhite vWebhookInput gUpdateWebhook, %webhookURL%
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x35 y251 w530 h16 BackgroundTrans, Paste your Discord Webhook URL here to be notified of actions happening in real time.
+Gui, Add, Progress, x20 y284 w560 h88 Background131A2B -Theme Disabled
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Text, x35 y292 w300 h20 BackgroundTrans, Discord User ID
+Gui, Font, s10 cBlack Bold, Segoe UI
+Gui, Add, Edit, x35 y315 w530 h26 -E0x200 +Border Number BackgroundWhite vUserIDInput gUpdateUserID, %webhookID%
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x35 y347 w530 h16 BackgroundTrans, Paste your Discord User ID here to be pinged of actions happening in real time.
+
+Gui, Add, Progress, x20 y380 w560 h80 Background131A2B -Theme Disabled
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Text, x35 y392 w415 h20 BackgroundTrans, Biome Detection
+Gui, Add, Text, x495 y388 w70 h26 Center +0x200 Background1B2438 gToggleBiomeDetect vBiomeDetectBtn, Toggle
+Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+Gui, Add, Text, x455 y392 w35 h20 Right BackgroundTrans vBiomeDetectStatus, OFF
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x35 y420 w530 h32 BackgroundTrans, (During Macro) Detects your current biome and sends a webhook. Mentions everyone when a Glitch, Dreamspace, or Cyberspace is detected. Only detects when you are macroing.
+
+Gui, Font, s11 cWhite Bold, Segoe UI
+; background for webhook optios button
+Gui, Add, Progress, x20 y464 w276 h51 Center Background131A2B Disabled
+Gui, Add, Text, x30 y470 w255 h40 Center +0x200 Background2A4B8D gOpenWebhookList, Webhook Options
+; background for clear roblox logs button
+Gui, Add, Progress, x300 y465 w279 h51 Center Background131A2B Disabled
+Gui, Add, Text, x315 y470 w255 h40 Center +0x200 Background1B2438 gClearLogs, Clear Roblox Logs
 
 Gui, Tab, Credits
-Gui, Add, Picture, x14 y50 w574 h590 vIMAGE_HANDLE_PNG_CRED_TAB
+
 Gui, Font, s10 cWhite Normal
 Gui, Add, Picture, x50 y100 w50 h50 %dev1_egg_label% %dev1_egg_variable%, %dev1_img%
 Gui, Font, s11 cWhite Normal Bold
@@ -717,62 +785,70 @@ Gui, Font, s8 c0x888888
 Gui, Add, Text, x50 y490 w480 h1 0x10 BackgroundTrans
 
 Gui, Font, s8 c0xCCCCCC Normal
-Gui, Add, Text, x50 y495 w500 h15 BackgroundTrans, Aery's fishSol v1.9
+Gui, Add, Text, x50 y495 w500 h15 BackgroundTrans, Aery's fishSol V2-pre
 Gui, Add, Text, x300 y495 w500 h15 BackgroundTrans, If you need help, message me on discord. (knowaery)
 Gui, Add, Text, x50 y505 w505 h15 BackgroundTrans c0x0088FF gReleasesClick +0x200, https://github.com/knowaery/Aery-s-Fishsol
 
 Gui, Tab, Extra
-Gui, Font, s11 cWhite Bold
-Gui, Add, GroupBox, x22 y315 w225 h120 cWhite, Auto-Clicker
-Gui, Add, Button, x35 y395 w80 h25 gStartAutoClicker vAutoClickStart, Start
-Gui, Add, Button, x125 y395 w80 h25 gStopAutoClicker  vAutoClickStop Disabled, Stop
-Gui, Font, s10 c0xCCCCCC Bold, Segoe UI
-Gui, Add, Text, x214 y399 w60 h25 vAutoClickerStatus BackgroundTrans, OFF
-Gui, Font, s10 cWhite Bold
-Gui, Add, Text, x35 y370 w90 h20 BackgroundTrans, Delay (sec):
-Gui, Font, s9 cBlack Bold
-Gui, Add, Edit, x120 y370 w60 h22 vAutoClickDelay, 60
-Gui, Font, s9 c0xCCCCCC Normal
-Gui, Add, Text, x32 y335 w205 h135 BackgroundTrans c0xCCCCCC, Automatically clicks after the desired seconds.
 
-Gui, Font, s10 cWhite Bold
-Gui, Add, GroupBox, x22 y85 w554 h200 cWhite, Auto Craft
-Gui, Add, Text, x55 y205 w150 h50 BackgroundTrans, F2 = Start | F3 = Stop
+Gui, Add, Progress, x20 y92 w560 h238 Background131A2B -Theme Disabled
 Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, Button, x45 y230 w70 h35 gStartAutoCraft vStartAutoCraftBtn c0x00AA00 +0x8000, Start
-Gui, Add, Button, x125 y230 w70 h35 gCloseScript vStopAutoCraftBtn c0xFF4444 +0x8000, Stop
+Gui, Add, Text, x35 y101 w530 h20 BackgroundTrans, Auto Craft
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x35 y118 w530 h30 BackgroundTrans, Auto Craft, MUST be in Stella's Cauldron's UI. Automatically adds the necessary potions/auras to the potion you want to craft. Toggling the auras below enables the macro to use Add Everything for those potions.
+Gui, Font, s10 cBlack Bold, Segoe UI
+Gui, Add, DropDownList, x35 y162 w200 vAutoCraft gSelectItem, Heavenly Potion|Bound Potion|Jewelry Potion|Zombie Potion|Rage Potion|Diver Potion
+GuiControl, ChooseString, AutoCraft, %selectedItem%
+Gui, Font, s12 cWhite Bold, Segoe UI
+Gui, Add, Text, x35 y198 w95 h34 Center +0x200 Background00C26E gStartAutoCraft vStartAutoCraftBtn, Start
+Gui, Add, Text, x140 y198 w95 h34 Center +0x200 BackgroundB3303A gCloseScript vStopAutoCraftBtn, Stop
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x35 y242 w200 h16 BackgroundTrans, F2 = Start  |  F3 = Stop
 
-Gui, Font, s10 cWhite Bold
-Gui, Add, GroupBox, x220 y165 w210 h100 cWhite, Heavenly Potion
-Gui, Add, Button, x308 y185 w80 h25 gToggleUseCelestial vUseCelestialBtn, Toggle
-Gui, Add, Button, x308 y225 w80 h25 gToggleUseExotic vUseExoticBtn, Toggle
-Gui, Add, Text, x398 y189 w60 h25 vUseCelestialStatus BackgroundTrans, OFF
-Gui, Add, Text, x398 y229 w60 h25 vUseExoticStatus BackgroundTrans, OFF
-Gui, Font, s9 cWhite Normal
-Gui, Add, Text, x228 y190 w600 h100 BackgroundTrans c0xCCCCCC, Add
-Gui, Add, Text, x228 y230 w600 h100 BackgroundTrans c0xCCCCCC, Add
+Gui, Add, Progress, x250 y160 w315 h92 Background1B2438 -Theme Disabled
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Text, x265 y169 w285 h20 BackgroundTrans, Heavenly Potion
+Gui, Add, Text, x483 y192 w70 h26 Center +0x200 Background131A2B gToggleUseCelestial vUseCelestialBtn, Toggle
+Gui, Add, Text, x483 y222 w70 h26 Center +0x200 Background131A2B gToggleUseExotic vUseExoticBtn, Toggle
+Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+Gui, Add, Text, x443 y196 w35 h20 Right BackgroundTrans vUseCelestialStatus, OFF
+Gui, Add, Text, x443 y226 w35 h20 Right BackgroundTrans vUseExoticStatus, OFF
+Gui, Font, s9 cCCCCCC Normal, Segoe UI
+Gui, Add, Text, x262 y196 w28 h20 BackgroundTrans, Add
+Gui, Add, Text, x262 y226 w28 h20 BackgroundTrans, Add
 Gui, Font, s9 c9B8CFF Bold, Trajan Pro
-Gui, Add, Text, x254 y189 w600 h100 BackgroundTrans, Celestial:
+Gui, Add, Text, x290 y196 w120 h20 BackgroundTrans, Celestial:
 Gui, Font, s10 cWhite Normal, Trajan Pro
-Gui, Add, Text, vExoticText x254 y229 w600 h100 BackgroundTrans, Exotic:
+Gui, Add, Text, vExoticText x290 y224.5 w120 h20 BackgroundTrans, Exotic:
 SetTimer, RainbowText, 50
 
-Gui, Font, s10 cWhite Bold
-Gui, Add, GroupBox, x437 y165 w130 h100 cWhite, Bound Potion 
-Gui, Add, Button, x448 y225 w80 h25 gToggleUseBounded vUseBoundedBtn, Toggle
-Gui, Add, Text, x536 y229 w60 h25 vUseBoundedStatus BackgroundTrans, OFF
-Gui, Font, s9 cWhite Normal
-Gui, Add, Text, x448 y189 w600 h100 BackgroundTrans c0xCCCCCC, Add
+Gui, Add, Progress, x250 y258 w315 h64 Background1B2438 -Theme Disabled
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Text, x265 y267 w285 h20 BackgroundTrans, Bound Potion
+Gui, Add, Text, x483 y288 w70 h26 Center +0x200 Background131A2B gToggleUseBounded vUseBoundedBtn, Toggle
+Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+Gui, Add, Text, x443 y292 w35 h20 Right BackgroundTrans vUseBoundedStatus, OFF
+Gui, Font, s9 cCCCCCC Normal, Segoe UI
+Gui, Add, Text, x262 y292 w28 h20 BackgroundTrans, Add
 Gui, Font, s9 c1559C9 Bold, Trajan Pro
-Gui, Add, Text, x475 y189 w600 h100 BackgroundTrans, Bounded:
+Gui, Add, Text, x290 y292 w120 h20 BackgroundTrans, Bounded:
 
-Gui, Font, s9 cWhite Normal
-Gui, Add, Text, x35 y105 w534 h100 BackgroundTrans c0xCCCCCC, Auto Craft, in Stella's Cauldron's UI, automatically adds the nessecary potions/auras to the potion you want to craft. Toggling the auras below enables the macro to use Add Everything.
-Gui, Font, s10 c0xCCCCCC Bold, Segoe UI
-Gui, Add, DropDownList, x60 y167 w120 vAutoCraft gSelectItem, Heavenly Potion|Bound Potion|Jewelry Potion|Zombie Potion|Rage Potion|Diver Potion
-GuiControl, Choose, AutoCraft, %selectedItem%
+Gui, Add, Progress, x20 y338 w560 h90 Background131A2B -Theme Disabled
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Text, x35 y347 w530 h20 BackgroundTrans, Auto-Clicker
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x35 y362 w400 h16 BackgroundTrans, Automatically clicks after the set amount of seconds.
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Text, x35 y392 w90 h20 BackgroundTrans, Delay (sec):
+Gui, Font, s10 cBlack Bold, Segoe UI
+Gui, Add, Edit, x125 y391 w60 h23 -E0x200 +Border BackgroundWhite vAutoClickDelay, 60
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Text, x215 y388 w80 h28 Center +0x200 Background00C26E gStartAutoClicker vAutoClickStart, Start
+Gui, Add, Text, x305 y388 w80 h28 Center +0x200 Disabled BackgroundB3303A gStopAutoClicker vAutoClickStop, Stop
+Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+Gui, Add, Text, x400 y392 w60 h20 BackgroundTrans vAutoClickerStatus, OFF
 
-Gui, Show, w600 h570,  Aery's fishSol v1.9
+Gui, Show, w600 h570,  Aery's fishSol V2-pre
 
 UpdateStatus(initialToggle, convert) {
     GuiControl,, %initialToggle%, % convert ? "ON" : "OFF"
@@ -783,6 +859,8 @@ UpdateStatus(initialToggle, convert) {
 UpdateStatus("AdvancedFishingDetectionStatus", advancedFishingDetection)
 UpdateStatus("AzertyPathingStatus", azertyPathing)
 UpdateStatus("RestartMacroFailsafeStatus", restartMacroFailsafe)
+UpdateStatus("RejoinMacroFailsafeStatus", rejoinMacroFailsafe)
+UpdateStatus("AutoRejoinStatus", autoRejoin)
 
 ; unequip related
 if (autoUnequip && !auraDetection) {
@@ -839,8 +917,8 @@ if (autoClicker) {
 UpdateStatus("AutoClickerStatus", autoClicker)
 
 GuiControl, ChooseString, SelectedBiome, %selectedBiome%
-SetTimer, AuraBiomeDetect, 1000
 ServerLinkConverter()
+SetTimer, AuraBiomeDetect, 1000
 
 
 
@@ -896,11 +974,11 @@ GuiClose:
     send, {shift up}
     if (toggle) {
         if (activationMessage) {
-            try SendWebhook(":red_circle: Macro Stopped.", "0")
+            try SendWebhook(":red_circle: Macro Stopped.", "14495300")
         }
     } else if (autocrafting) {
         if (activationMessage) {
-            try SendWebhook(":red_circle: Macro Stopped.", "0")
+            try SendWebhook(":red_circle: Macro Stopped.", "14495300")
         }
     }
     toggle := false
@@ -1060,19 +1138,23 @@ ToggleRestartMacroFailsafePing:
     ToggleSetting(restartMacroFailsafePing, "RestartMacroFailsafePingStatus", "restartMacroFailsafePing")
 return
 
+ToggleDisplayRuntime:
+    ToggleSetting(displayRuntime, "DisplayRuntimeStatus", "displayRuntime")
+return
+
+ToggleRejoinMacroFailsafe:
+    ToggleSetting(rejoinMacroFailsafe, "RejoinMacroFailsafeStatus", "rejoinMacroFailsafe")
+return
+
+ToggleAutoRejoin:
+    ToggleSetting(autoRejoin, "AutoRejoinStatus", "autoRejoin")
+return
+
 UpdatePrivateServer:
     Gui, Submit, NoHide
     privateServerLink := PrivateServerInput
     IniWrite, %privateServerLink%, %fishSolSettingsFilePath%, Macro, privateServerLink
     ServerLinkConverter()
-return
-
-UpdateAutoRejoinFailsafe:
-Gui, Submit, nohide
-if (AutoRejoinFailsafeInput > 0) {
-    autoRejoinFailsafeTime := AutoRejoinFailsafeInput
-    IniWrite, %autoRejoinFailsafeTime%, %fishSolSettingsFilePath%, Macro, autoRejoinFailsafeTime
-}
 return
 
 UpdateAdvancedThreshold:
@@ -1089,14 +1171,29 @@ UpdateWebhook:
     IniWrite, %webhookURL%, %fishSolSettingsFilePath%, Macro, webhookURL
 return
 
-ProcessExist(Name) {
-    IfWinActive, ahk_exe %name%
-        return true
-    for process in ComObjGet("winmgmts:").ExecQuery("Select * from Win32_Process")
-        if (process.Name = Name)
-            return true
-    return false
+UpdateRestartMacroTime:
+Gui, Submit, nohide
+if (RestartMacroFailsafeTime > 0) {
+    restartMacroFailsafeTime := RestartMacroFailsafeTimeInput
+    IniWrite, %restartMacroFailsafeTime%, %fishSolSettingsFilePath%, Macro, restartMacroFailsafeTime
 }
+return
+
+UpdateAutoRejoinTime:
+    Gui, Submit, nohide
+    if (autoRejoinTime > 0) {
+    autoRejoinTime := autoRejoinTimeInput
+    IniWrite, %autoRejoinTime%, %fishSolSettingsFilePath%, Macro, autoRejoinTime
+    }
+return
+
+UpdateAutoRejoinInterval:
+    Gui, Submit, nohide
+    if (autoRejoinInterval > 0) {
+    autoRejoinInterval := autoRejoinIntervalInput
+    IniWrite, %autoRejoinInterval%, %fishSolSettingsFilePath%, Macro, autoRejoinInterval
+    }
+return
 
 
 ; webhooks!
@@ -1122,7 +1219,7 @@ SendWebhook(text, color := 16777215) {
     . """title"": """ text ""","
     . """color"": " color ","
     . """footer"": {"
-    . """text"": ""Aery's fishSol v1.9"","
+    . """text"": ""Aery's fishSol V2-pre"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1135,18 +1232,17 @@ SendWebhook(text, color := 16777215) {
     try http.Send(json)
 }
 
-SendWebhook2(text, color := 16777215, imageURL := "") {
+SendWebhook2(description, color := 16777215, imageURL := "") {
     global webhookURL, webhookID, globalTranscendentPing, auraName
 
     if (!InStr(webhookURL, "discord"))
         return
 
     time := A_NowUTC
-    timestamp := SubStr(time,1,4) "-" SubStr(time,5,2) "-" SubStr(time,7,2)
-              . "T" SubStr(time,9,2) ":" SubStr(time,11,2) ":" SubStr(time,13,2) ".000Z"
-
+    timestamp := SubStr(time,1,4) "-" SubStr(time,5,2) "-" SubStr(time,7,2) . "T" SubStr(time,9,2) ":" SubStr(time,11,2) ":" SubStr(time,13,2) ".000Z"
     content := ""
     allowedMentions := ""
+    text := "Aura Detected!"
 
     if (globalTranscendentPing && webhookID != "") {
         content := "<@" webhookID ">"
@@ -1165,10 +1261,11 @@ SendWebhook2(text, color := 16777215, imageURL := "") {
     . allowedMentions
     . """embeds"": [{"
     . """title"": """ text ""","
+    . """description"": """ description ""","
     . """color"": " color ","
     . imageBlock
     . """footer"": {"
-    . """text"": ""Aery's fishSol v1.9"","
+    . """text"": ""Aery's fishSol V2-pre"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1178,7 +1275,7 @@ SendWebhook2(text, color := 16777215, imageURL := "") {
     http := ComObjCreate("WinHttp.WinHttpRequest.5.1")
     http.Open("POST", webhookURL, false)
     http.SetRequestHeader("Content-Type", "application/json")
-    try http.Send(json)
+    http.Send(json)
 }
 
 SendWebhookForcePing(text, color := 16777215) {
@@ -1206,7 +1303,7 @@ SendWebhookForcePing(text, color := 16777215) {
     . """title"": """ text ""","
     . """color"": " color ","
     . """footer"": {"
-    . """text"": ""Aery's fishSol v1.9"","
+    . """text"": ""Aery's fishSol V2-pre"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1252,7 +1349,7 @@ SendWebhook4(text, color := 16777215, imageURL := "") {
     . """color"": " color ","
     . imageBlock
     . """footer"": {"
-    . """text"": ""Aery's fishSol v1.9"","
+    . """text"": ""Aery's fishSol V2-pre"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1293,7 +1390,7 @@ SendWebhookMonarch(text, color := 16777215, imageURL := "") {
     . """color"": " color ","
     . imageBlock
     . """footer"": {"
-    . """text"": ""Aery's fishSol v1.9"","
+    . """text"": ""Aery's fishSol V2-pre"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1304,33 +1401,6 @@ SendWebhookMonarch(text, color := 16777215, imageURL := "") {
     http.Open("POST", webhookURL, false)
     http.SetRequestHeader("Content-Type", "application/json")
     try http.Send(json)
-}
-
-SendWebhookAuras(text, color := 16777215) {
-    global auraName, webhookID, globalTranscendentPing, ping4Aura
-
-    if (ping4Aura) {
-        contentStr := """content"": ""<@" webhookID ">"","
-        mentionsStr := """allowed_mentions"": {""users"": [""" webhookID """]},"
-    } else {
-        contentStr := """content"": """","
-        mentionsStr := ""
-    }
-    json := "{"
-    . mentionsStr
-    . contentStr
-    . """embeds"": [{"
-    . """description"": "" ### Aura Equipped - " auraName ""","
-    . """color"": " auracolor ","
-    . """footer"": {""text"": ""Aery's fishSol v1.9"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
-    . """timestamp"": """ timestamp """"
-    . "}]}"
-
-    http := ComObjCreate("WinHttp.WinHttpRequest.5.1")
-    http.Open("POST", webhookURL, false)
-    http.SetRequestHeader("Content-Type", "application/json")
-    try http.Send(json)
-    ping4Aura := false
 }
 
 ; Strange Controller toggle
@@ -1653,14 +1723,14 @@ ServerLinkConverter() {
 }
 
 RunRejoin() {
-    SendWebhook("Rejoining Server link...", 0)
+    SendWebhook("Rejoining Private Server link...", 0)
     Process, Close, RobloxPlayerBeta.exe
     sleep 2000
-    Run, % "powershell -NoProfile -Command ""Start-Process '" . privateServerLink . "'"""
-    sleep 15000
+    Run, % "powershell -NoProfile -Command ""Start-Process '" . privateServerLinkDeepLink . "'"""
+    sleep 30000
     WinActivate, ahk_exe RobloxPlayerBeta.exe
     sleep 5000
-    EnsureFullScreen()
+    EnsureFullscreen()
     sleep, 15000
     MouseMove, 251, 997, 3
     Sleep, 300
@@ -1668,25 +1738,42 @@ RunRejoin() {
     sleep, 5000
     Click, Left
     sleep, 500
-    sleep, 1000
-    MouseMove, 47, 467, 3
-    sleep 220
-    Click, Left
-    sleep 220
-    MouseMove, 382, 126, 3
-    sleep 220
-    Click, Left
-    sleep 220
-    Click, WheelUp 80
-    sleep 500
-    Click, WheelDown 45
-    sleep 300
+    if (closeCollectionType = "\ Key/UI Navigation") {
+        sleep, 1000
+        MouseMove, 47, 467, 3
+        sleep 220
+        Click, Left
+        sleep 320
+        Send, {\}
+        sleep, 400
+        Send, {Enter}
+        sleep 320
+        Send, {\}
+        sleep, 350
+        Click, WheelUp 80
+        sleep 500
+        Click, WheelDown 45
+        sleep 300
+    } else if (closeCollectionType = "Click") {
+        sleep, 1000
+        MouseMove, 47, 467, 3
+        sleep 220
+        Click, Left
+        sleep 220
+        MouseMove, 382, 126, 3
+        sleep 220
+        Click, Left
+        sleep 220
+        Click, WheelUp 80
+        sleep 500
+        Click, WheelDown 45
+        sleep 300
+    }
     MouseMove, 600, 600, 3
     Click, Left
     sleep 500
-    ToolTip, Going to fishing spot.., 900, 10
     SendWebhook("Going to fishing spot...", 0)
-    FishingSpot()
+    FishingSpotSelling()
 }
 
 RunRejoin2() {
@@ -1697,6 +1784,26 @@ RunRejoin2() {
     } else {
         MsgBox, 16, Error, No private server link.
     }
+}
+
+FormatRuntime(runTime) {
+    h := runTime // 3600
+    m := Mod(runTime, 3600) // 60
+    s := Mod(runTime, 60)
+    out := ""
+    if (h > 0)
+        out .= h "hr "
+    if (h > 0 || m > 0)
+        out .= m "m "
+    out .= s "s"
+    return "Runtime: " out
+}
+
+GetRuntime() {
+    global startTick
+    if (!startTick)
+        return 0
+    return (A_TickCount - startTick) // 1000
 }
 
 ; countdown functions
@@ -1714,15 +1821,13 @@ CountdownTooltip(baseText, seconds, x, y, ByRef cancelFlag) {
 }
 
 ShowClipTextGlobal() {
-    global blehblehbleh
-    CountdownTooltip("Clipped with Aery's Fishsol. F4 To Cancel", 10, 900, 10, blehblehbleh)
-    blehblehbleh := ""
+    global webResponse
+    CountdownTooltip("Clipped with Aery's Fishsol. F4 To Cancel", 10, 900, 10, webResponse)
 }
 
 ShowClipTextTrans() {
-    global blehblehbleh
-    CountdownTooltip("Clipped with Aery's Fishsol. F4 To Cancel", 20, 900, 10, blehblehbleh)
-    blehblehbleh := ""
+    global webResponse
+    CountdownTooltip("Clipped with Aery's Fishsol. F4 To Cancel", 20, 900, 10, webResponse)
 }
 
 ClipCountdownGlobal() {
@@ -1748,19 +1853,23 @@ EnsureFullscreen() {
 }
 
 ClipMethod:
-    Send, !{F10}
-    if (clipWebhook) {
-            Sleep, 1500
-            if (clipType = "Nvidia: Alt + F10") {
-                PixelGetColor, nvidiacolor, 1622, 155, RGB
-                if (nvidiacolor = 0x76B900) {
-                    try SendWebhook4(auraName . " has successfully been Clipped!", 0)
-                } else {
-                    try SendWebhook4(auraName . " has not been Clipped! Nvidia Replay is turned Off!", 0)
-                    try SendWebhook4("Turning on Nvidia Replay...", 0)
-                    TurnOnNvidiaReplay()
+    if (ifReplayPlugin) {
+        Send, !{F10}
+        if (clipWebhook) {
+                Sleep, 1500
+                if (clipType = "Nvidia: Alt + F10") {
+                    PixelGetColor, nvidiacolor, 1622, 155, RGB
+                    if (nvidiacolor = 0x76B900) {
+                        try SendWebhook4(auraName . " has successfully been Clipped!", 0)
+                    } else {
+                        try SendWebhook4(auraName . " has not been Clipped! Nvidia Replay is turned Off!", 0)
+                        try SendWebhook4("Turning on Nvidia Replay...", 0)
+                        TurnOnNvidiaReplay()
+                    }
                 }
             }
+        } else {
+            return
         }
     ToolTip
 return
@@ -1784,7 +1893,11 @@ TurnOnNvidiaReplay() {
 }
 
 ClipBiome() {
-    Send, !{F10}
+    if (ifReplayPlugin) {
+        Send, !{F10}
+    } else {
+        return
+    }
 }
 
 PopSkips() {
@@ -1846,7 +1959,6 @@ DoAutoUnequip() {
     sleep 150
 }
 
-
 DoUseNothing() {
     MouseMove, 45, 412, 3
     sleep 150
@@ -1877,57 +1989,6 @@ DoUseNothing() {
     sleep 150
     Click, Left
     sleep 150
-}
-
-FishingSpot() {
-    global keyW, keyA, azertyPathing, res, toggle, maxLoopCount, fishingLoopCount
-    global strangeControllerLastRun, biomeRandomizerLastRun
-    global startTick, cycleCount, restartingMacro, MaxLoopInput, FishingLoopInput
-    keyW := azertyPathing ? "z" : "w"
-    keyA := azertyPathing ? "q" : "a"
-    Send, {%keyW% Down}
-    Send, {%keyA% Down}
-    sleep 4150
-    Send, {%keyW% Up}
-    sleep 600
-    Send {%keyA% Up}
-    sleep 200
-    Send {%keyW% Down}
-    sleep 400
-    Send {%keyW% Up}
-    sleep 300
-    Send {d Down}
-    sleep 180
-    Send {d Up}
-    sleep 150
-    Send {%keyW% Down}
-    sleep 1100
-    Send {%keyW% Up}
-    sleep 300
-    Send {s Down}
-    sleep 300
-    Send {S Up}
-    sleep 300
-    Send {Space Down}
-    sleep 25
-    Send {%keyW% Down}
-    sleep 1300
-    Send {Space Up}
-    sleep 200
-    Send {%keyW% Up}
-    sleep 300
-    Send, {Shift Down}
-    Sleep, 300
-    Send, {Shift Up}
-    Sleep, 300
-    sleep 200
-    Send, {%keyA% Down}
-    sleep 1300
-    Send, {%keyA% Up}
-    sleep 75
-    Send, {%keyW% Down}
-    sleep 2670
-    Send, {%keyW% Up}
 }
 
 FishingSpotSelling() {
@@ -1991,7 +2052,10 @@ FishingSpotSelling() {
         MouseMove, 828, 404, 3
         sleep 200
         MouseClick, Left
-        sleep 200
+        sleep 400
+        PixelSearch, , , 560, 640, 680, 645, 0xFFFFFF, 1, Fast RGB
+        if ErrorLevel != 0
+        break
         MouseMove, 680, 804, 3
         sleep 200
         MouseClick, Left
@@ -2008,12 +2072,17 @@ FishingSpotSelling() {
     MouseClick, Left
     sleep 200
     Send, {%keyA% Down}
-    sleep 1300
+    sleep 1200
     Send, {%keyA% Up}
     sleep 75
     Send, {%keyW% Down}
-    sleep 2682
+    sleep 2200
+    Send, {%keyA% Down}
+    sleep 850
+    Send, {%keyA% Up}
+    sleep 300
     Send, {%keyW% Up}
+    loopCount := 0
     if (MaxLoopInput > 0) {
         maxLoopCount := MaxLoopInput
     }
@@ -2031,12 +2100,22 @@ FishingSpotSelling() {
     WinActivate, ahk_exe RobloxPlayerBeta.exe
     SetTimer, UpdateGUI, 1000
     SetTimer, DoMouseMove, 100
-    try SendWebhook(":green_circle: Macro Started!", "7909721")
+    try SendWebhook(":green_circle: Macro Restarted!", "7909721")
 }
 
 ClearLogs:
+    EnvGet, TempDir, TEMP
+    robloxCache := TempDir "\roblox"
+    Process, Exist, RobloxCrashHandler.exe
+    if (ErrorLevel) {
+        Process, Close, RobloxCrashHandler.exe
+    }
+    sleep, 25
     FileDelete, %logDir%\*.log
     FileDelete, %ROBLOX_LOGS%
+    if FileExist(robloxCache) {
+        FileRemoveDir, %robloxCache%, 1
+    }
 return
 
 
@@ -2403,21 +2482,23 @@ UpdateUserID:
 return
 
 OpenNvidiaNotes:
-    Gui, NvidiaNotes:New, +AlwaysOnTop +Resize, Clipping Tutorial
-    Gui, NvidiaNotes:Font, s10, Segoe UI
+    Gui, NvidiaNotes:New, +AlwaysOnTop, Aura Clip Tutorial
+    Gui, NvidiaNotes:Color, 0B0F1A
+    Gui, Margin, 0, 0
 
-    Gui, NvidiaNotes:Add, Edit, x10 y10 w530 h180 ReadOnly vNvidiaNotesText -Wrap, 
-    (
-    IMPORTANT, PLEASE READ
+    Gui, NvidiaNotes:Font, s10 cWhite Bold, Segoe UI
+    Gui, NvidiaNotes:Add, Text, x10 y10 w530 h180 BackgroundTrans c0xFFAA00, Requirements for Nvidia:
+    Gui, NvidiaNotes:Font, s9 c8892A6 Normal, Segoe UI
+    Gui, NvidiaNotes:Add, Text, x13 y30 w530 h180 BackgroundTrans, - Nvidia Overlay (requires an Nvidia GPU)
+    Gui, NvidiaNotes:Add, Text, x13 y45 w530 h180 BackgroundTrans, - Instant Replay must be enabled, with the keybind set to ALT + F10
+    Gui, NvidiaNotes:Add, Text, x13 y60 w530 h180 BackgroundTrans, - Optimal Replay length is between 2-4 minutes
 
-    Requirements for Nvidia:
-    - Nvidia Overlay (requires an Nvidia GPU)
-    - Instant Replay must be enabled, with the keybind set to ALT + F10
-    - Replay length should be set between 2-5 minutes
-
-    This Replay System can be used even if you're not using the macro
-        )
-
+    Gui, NvidiaNotes:Font, s10 cWhite Bold, Segoe UI
+    Gui, NvidiaNotes:Add, Text, x10 y100 w530 h180 BackgroundTrans c0xFFAA00, Requirements for Discord:
+    Gui, NvidiaNotes:Font, s9 c8892A6 Normal, Segoe UI
+        Gui, NvidiaNotes:Add, Text, x13 y120 w530 h180 BackgroundTrans, - (WIP)
+    
+    Gui, NvidiaNotes:Font, s10 cWhite Bold, Segoe UI
     Gui, NvidiaNotes:Add, Button, x225 y190 w100 h25 gCloseNvidiaNotes, Close
     Gui, NvidiaNotes:Show, w550 h230
 return
@@ -2464,98 +2545,189 @@ AuraFilterClose:
 return
 
 OpenWebhookList:
-    global ClipWebhook, GlobalTranscendentPing, WebhookURL, UserID
-    Gui, WebhookList:New, +AlwaysOnTop, Webhook List
-    Gui, WebhookList:Color, 041024
-    Gui, WebhookList:Font, s10 cWhite Bold, Segoe UI
-    Gui, WebhookList:Add, Text, x-15 y10 w600 h20 Center BackgroundTrans c0xFFAA00,Toggle Webhooks Options (Requires a Webhook URL and/or User ID)
+    Gui, WebhookList:New, +AlwaysOnTop, Webhook Options List
+    Gui, Color, 0B0F1A
+    Gui, Margin, 0, 0
 
-    Gui, Font, s10 cWhite Bold
-    Gui, Add, GroupBox, x23 y45 w534 h65 cWhite, Aura Detection Ping
+    Gui, Font, s14 cFFAA00 Bold, Segoe UI
+    Gui, Add, Text, x20 y10 w540 h28 BackgroundTrans, Webhook Options
+    Gui, Font, s8 c8892A6 Normal, Segoe UI
+    Gui, Add, Text, x20 y40 w540 h16 BackgroundTrans, Requires a Discord Webhook URL and/or Discord User ID.
 
-    Gui, Add, Button, x310 y70 w80 h25 gToggleGlobalTranscendentPing vGlobalTranscendentPingBtn, Toggle
-    Gui, Font, s10 cWhite Normal
-    Gui, Add, Text, x40 y74 w300 h25 BackgroundTrans c0xCCCCCC, Ping User if global/transcendent detected: 
-    Gui, Font, s9 c0xCCCCCC Bold
-    Gui, Add, Text, x400 y74 w60 h25 vGlobalTranscendentPingStatus BackgroundTrans, OFF
+    Gui, Add, Progress, x20 y62 w560 h66 Background131A2B -Theme Disabled
+    Gui, Font, s10 cWhite Bold, Segoe UI
+    Gui, Add, Text, x35 y74 w415 h20 BackgroundTrans, Macro Start/Stop Message
+    Gui, Add, Text, x495 y70 w70 h26 Center +0x200 Background1B2438 gToggleActivationMessage vActivationMessageBtn, Toggle
+    Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+    Gui, Add, Text, x455 y74 w35 h20 Right BackgroundTrans vActivationMessageStatus, OFF
+    Gui, Font, s8 c8892A6 Normal, Segoe UI
+    Gui, Add, Text, x35 y102 w530 h16 BackgroundTrans, Message when the macro has started/stopped.
 
+    Gui, Add, Progress, x20 y136 w560 h66 Background131A2B -Theme Disabled
+    Gui, Font, s10 cWhite Bold, Segoe UI
+    Gui, Add, Text, x35 y148 w415 h20 BackgroundTrans, Aura Detection Ping
+    Gui, Add, Text, x495 y144 w70 h26 Center +0x200 Background1B2438 gToggleGlobalTranscendentPing vGlobalTranscendentPingBtn, Toggle
+    Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+    Gui, Add, Text, x455 y148 w35 h20 Right BackgroundTrans vGlobalTranscendentPingStatus, OFF
+    Gui, Font, s8 c8892A6 Normal, Segoe UI
+    Gui, Add, Text, x35 y176 w530 h16 BackgroundTrans, Ping user if a global/transcendent is detected.
 
+    Gui, Add, Progress, x20 y210 w560 h66 Background131A2B -Theme Disabled
+    Gui, Font, s10 cWhite Bold, Segoe UI
+    Gui, Add, Text, x35 y220 w415 h20 BackgroundTrans, Biome Runtime
+    Gui, Add, Text, x495 y216 w70 h26 Center +0x200 Background1B2438 gToggleDisplayRuntime vDisplayRuntimeBtn, Toggle
+    Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+    Gui, Add, Text, x455 y220 w35 h20 Right BackgroundTrans vDisplayRuntimeStatus, OFF
+    Gui, Font, s8 c8892A6 Normal, Segoe UI
+    Gui, Add, Text, x35 y248 w530 h16 BackgroundTrans, Show runtime in biome webhooks.
 
-    Gui, Font, s10 cWhite Bold
-    Gui, Add, GroupBox, x23 y115 w534 h65 cWhite, Clip Message
+    Gui, Add, Progress, x20 y282 w560 h66 Background131A2B -Theme Disabled
+    Gui, Font, s10 cWhite Bold, Segoe UI
+    Gui, Add, Text, x35 y294 w415 h20 BackgroundTrans, Biome Item Message
+    Gui, Add, Text, x495 y290 w70 h26 Center +0x200 Background1B2438 gToggleBiomeItemMessage vBiomeItemMessageBtn, Toggle
+    Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+    Gui, Add, Text, x455 y294 w35 h20 Right BackgroundTrans vBiomeItemMessageStatus, OFF
+    Gui, Font, s8 c8892A6 Normal, Segoe UI
+    Gui, Add, Text, x35 y322 w530 h16 BackgroundTrans, Message when the macro uses a biome item.
 
-    Gui, Add, Button, x50 y140 w80 h25 gToggleClipWebhook vClipWebhookBtn, Toggle
-    Gui, Add, Button, x310 y140 w80 h25 gToggleClipWebhookPing vClipWebhookPingBtn, Toggle
-    Gui, Font, s9 cWhite Normal
-    Gui, Add, Text, x240 y144 w100 h25 BackgroundTrans c0xCCCCCC, Ping User: 
-    Gui, Font, s7 cWhite Normal
-    Gui, Add, Text, x455 y126 w80 h100 BackgroundTrans c0xCCCCCC, Messages and/or pings if anything has been clipped via Webhook.
-    Gui, Font, s9 c0xCCCCCC Bold   
-    Gui, Add, Text, x400 y144 w60 h25 vClipWebhookPingStatus BackgroundTrans, OFF
-    Gui, Add, Text, x140 y144 w60 h25 vClipWebhookStatus BackgroundTrans, OFF
+    Gui, Add, Progress, x20 y356 w560 h126 Background131A2B -Theme Disabled
+    Gui, Font, s10 cWhite Bold, Segoe UI
+    Gui, Add, Text, x35 y365 w530 h20 BackgroundTrans, Failsafe Messages
+    Gui, Font, s9 cWhite Bold, Segoe UI
+    Gui, Add, Text, x35 y386 w415 h20 BackgroundTrans, Message if macro triggers fishing failsafe
+    Gui, Font, s10 cWhite Bold, Segoe UI
+    Gui, Add, Text, x495 y382 w70 h26 Center +0x200 Background1B2438 gToggleFailsafeMessage vFailsafeMessageBtn, Toggle
+    Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+    Gui, Add, Text, x455 y386 w35 h20 Right BackgroundTrans vFailsafeMessageStatus, OFF
+    Gui, Font, s9 cWhite Bold, Segoe UI
+    Gui, Add, Text, x35 y418 w415 h20 BackgroundTrans, Ping if macro triggers fishing failsafe
+    Gui, Font, s10 cWhite Bold, Segoe UI
+    Gui, Add, Text, x495 y414 w70 h26 Center +0x200 Background1B2438 gToggleFailsafeMessagePing vFailsafeMessagePingBtn, Toggle
+    Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+    Gui, Add, Text, x455 y418 w35 h20 Right BackgroundTrans vFailsafeMessagePingStatus, OFF
+    Gui, Font, s9 cWhite Bold, Segoe UI
+    Gui, Add, Text, x35 y450 w415 h20 BackgroundTrans, Ping if macro triggers restart failsafe
+    Gui, Font, s10 cWhite Bold, Segoe UI
+    Gui, Add, Text, x495 y446 w70 h26 Center +0x200 Background1B2438 gToggleRestartMacroFailsafePing vRestartMacroFailsafePingBtn, Toggle
+    Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+    Gui, Add, Text, x455 y450 w35 h20 Right BackgroundTrans vRestartMacroFailsafePingStatus, OFF
+    
+    if (ifReplayPlugin) {
+        Gui, Add, Progress, x20 y490 w560 h100 Background131A2B -Theme Disabled
+        Gui, Font, s10 cWhite Bold, Segoe UI
+        Gui, Add, Text, x35 y499 w530 h20 BackgroundTrans, Clip Message
+        Gui, Font, s9 cWhite Bold, Segoe UI
+        Gui, Add, Text, x35 y526 w415 h20 BackgroundTrans, Webhook message if anything has been clipped
+        Gui, Font, s10 cWhite Bold, Segoe UI
+        Gui, Add, Text, x495 y522 w70 h26 Center +0x200 Background1B2438 gToggleClipWebhook vClipWebhookBtn, Toggle
+        Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+        Gui, Add, Text, x455 y526 w35 h20 Right BackgroundTrans vClipWebhookStatus, OFF
+        Gui, Font, s9 cWhite Bold, Segoe UI
+        Gui, Add, Text, x35 y558 w415 h20 BackgroundTrans, Ping user on clip
+        Gui, Font, s10 cWhite Bold, Segoe UI
+        Gui, Add, Text, x495 y554 w70 h26 Center +0x200 Background1B2438 gToggleClipWebhookPing vClipWebhookPingBtn, Toggle
+        Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+        Gui, Add, Text, x455 y558 w35 h20 Right BackgroundTrans vClipWebhookPingStatus, OFF
+    }
 
-
-
-    Gui, Font, s10 cWhite Bold
-    Gui, Add, GroupBox, x23 y185 w534 h65 cWhite, Macro Start/Stop Message
-
-    Gui, Add, Button, x310 y210 w80 h25 gToggleActivationMessage vActivationMessageBtn, Toggle
-    Gui, Font, s10 cWhite Normal
-    Gui, Add, Text, x40 y214 w300 h25 BackgroundTrans c0xCCCCCC, Message if macro has started/stopped: 
-    Gui, Font, s9 c0xCCCCCC Bold   
-    Gui, Add, Text, x400 y214 w60 h25 vActivationMessageStatus BackgroundTrans, OFF
-
-
-
-    Gui, Font, s10 cWhite Bold
-    Gui, Add, GroupBox, x23 y255 w534 h65 cWhite, Biome Item Message
-
-    Gui, Add, Button, x310 y280 w80 h25 gToggleBiomeItemMessage vBiomeItemMessageBtn, Toggle
-    Gui, Font, s10 cWhite Normal
-    Gui, Add, Text, x40 y284 w300 h25 BackgroundTrans c0xCCCCCC, Message if macro uses a biome item: 
-    Gui, Font, s9 c0xCCCCCC Bold   
-    Gui, Add, Text, x400 y284 w60 h25 vBiomeItemStatus BackgroundTrans, OFF
-
-
-
-    Gui, Font, s10 cWhite Bold
-    Gui, Add, GroupBox, x23 y325 w534 h145 cWhite, Failsafe Messages
-
-    Gui, Add, Button, x310 y350 w80 h25 gToggleFailsafeMessage vFailsafeMessageBtn, Toggle
-    Gui, Font, s10 cWhite Normal
-    Gui, Add, Text, x40 y354 w300 h25 BackgroundTrans c0xCCCCCC, Message if macro triggers fishing failsafe: 
-    Gui, Font, s9 c0xCCCCCC Bold   
-    Gui, Add, Text, x400 y354 w60 h25 vFailsafeMessageStatus BackgroundTrans, OFF
-
-    Gui, Font, s10 cWhite Bold
-    Gui, Add, Button, x310 y390 w80 h25 gToggleFailsafeMessagePing vFailsafeMessagePingBtn, Toggle
-    Gui, Font, s10 cWhite Normal
-    Gui, Add, Text, x40 y394 w300 h25 BackgroundTrans c0xCCCCCC, Ping if macro triggers fishing failsafe: 
-    Gui, Font, s9 c0xCCCCCC Bold   
-    Gui, Add, Text, x400 y394 w60 h25 vFailsafeMessagePingStatus BackgroundTrans, OFF
-
-    Gui, Font, s10 cWhite Bold
-    Gui, Add, Button, x310 y430 w80 h25 gToggleRestartMacroFailsafePing vRestartMacroFailsafePingBtn, Toggle
-    Gui, Font, s10 cWhite Normal
-    Gui, Add, Text, x40 y434 w300 h25 BackgroundTrans c0xCCCCCC, Ping if macro triggers restart failsafe: 
-    Gui, Font, s9 c0xCCCCCC Bold   
-    Gui, Add, Text, x400 y434 w60 h25 vRestartMacroFailsafePingStatus BackgroundTrans, OFF
 
     UpdateStatus("ClipWebhookStatus", clipWebhook)
     UpdateStatus("ClipWebhookPingStatus", clipWebhookPing)
     UpdateStatus("GlobalTranscendentPingStatus", globalTranscendentPing)
     UpdateStatus("ActivationMessageStatus", activationMessage)
-    UpdateStatus("BiomeItemStatus", biomeItemMessage)
+    UpdateStatus("BiomeItemMessageStatus", biomeItemMessage)
     UpdateStatus("FailsafeMessageStatus", failsafeMessage)
     UpdateStatus("FailsafeMessagePingStatus", failsafeMessagePing)
     UpdateStatus("RestartMacroFailsafePingStatus", restartMacroFailsafePing)
-
-    Gui, WebhookList:Show, w580 h500, Webhook Options List
+    UpdateStatus("DisplayRuntimeStatus", displayRuntime)
+    if (ifReplayPlugin) {
+        Gui, WebhookList:Show, w600 h600, Webhook Options List
+    } else {
+        Gui, WebhookList:Show, w600 h492, Webhook Options List
+    }
 return
 
 WebhookListClose:
     Gui, WebhookList:Destroy
 return
+
+OpenRestartMacroOptions:
+    MsgBox, 16, Error, This setting is a current work in progress. Please wait until the offical release.
+    return
+
+    Gui, RestartMacroOptions:New, +AlwaysOnTop, Restart Macro Failsafe Options
+    Gui, Color, 0B0F1A
+    Gui, Margin, 0, 0
+
+    Gui, Font, s14 cFFAA00 Bold, Segoe UI
+    Gui, Add, Text, x30 y10 w540 h28 BackgroundTrans, Restart Options
+    Gui, Font, s8 c8892A6 Normal, Segoe UI
+    Gui, Add, Text, x30 y40 w540 h16 BackgroundTrans, Customize what you want the Restart Macro Failsafe to do.
+
+    Gui, Font, s9 cWhite Bold, Segoe UI
+    Gui, Add, Text, x31 y70 w350 h20 BackgroundTrans, How long before the macro restarts? (Minutes):
+    Gui, Font, s10 cBlack Bold, Segoe UI
+    Gui, Add, Edit, x31 y88 w60 h22 -E0x200 -Border BackgroundWhite Number vRestartMacroFailsafeTimeInput gUpdateRestartMacroTime, %restartMacroFailsafeTime%
+
+    Gui, Add, Progress, x20 y136 w560 h210 Background131A2B -Theme Disabled
+    Gui, Font, s10 cWhite Bold, Segoe UI
+    Gui, Add, Text, x31 y150 w350 h20 BackgroundTrans, Auto-Rejoin Private Server
+    Gui, Font, s10 cWhite Bold, Segoe UI
+    Gui, Add, Text, x481 y150 w70 h26 Center +0x200 Background1B2438 gToggleAutoRejoin vAutoRejoinBtn, Toggle
+    Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+    Gui, Add, Text, x441 y154 w35 h20 Right BackgroundTrans vAutoRejoinStatus, OFF
+    Gui, Font, s8 c8892A6 Normal, Segoe UI
+    Gui, Add, Text, x31 y180 w530 h16 BackgroundTrans, Allow the macro to auto rejoin the private server link after (variable) restarts within a (variable) interval
+
+    Gui, Font, s9 cWhite Bold, Segoe UI
+    Gui, Add, Text, x31 y210 w350 h20 BackgroundTrans, How many restarts before rejoining?
+    Gui, Font, s10 cBlack Bold, Segoe UI
+    Gui, Add, Edit, x31 y228 w60 h26 -E0x200 -Border BackgroundWhite Number vAutoRejoinTimeInput gUpdateAutoRejoinTime, %autoRejoinTime%
+
+    Gui, Font, s9 cWhite Bold, Segoe UI
+    Gui, Add, Text, x31 y260 w350 h20 BackgroundTrans, In how many intervals will restarts be tracked? (Minutes)
+    Gui, Font, s10 cBlack Bold, Segoe UI
+    Gui, Add, Edit, x31 y278 w60 h22 -E0x200 -Border BackgroundWhite Number vAutoRejoinIntervalInput gUpdateAutoRejoinInterval, %autoRejoinInterval%
+    Gui, Font, s8 c8892A6 Normal, Segoe UI
+    Gui, Add, Text, x30 y302 w540 h16 BackgroundTrans, (Example) If interval is set to 20 minutes, the macro will track 20 minute intervals from start and track how many restarts happened within those 20 minutes. 
+    Gui, Add, Text, x30 y317 w540 h16 BackgroundTrans, (Example) If interval is set to 20 minutes and restarts before rejoining is set to 3, If 3 restarts are tracked within 20 minutes, the macro will automatically trigger Auto-Rejoin Restart.
+    UpdateStatus("AutoRejoinStatus", autoRejoin)
+
+    Gui, RestartMacroOptions:Show, w600 h400, Restart Macro Options List
+return
+
+
+OpenRestartMacroOptionsClose:
+    Gui, RestartMacroOptions:Destroy
+return
+
+DownloadAuras:
+    AurasURL := "https://raw.githubusercontent.com/knowaery/Aery-s-fishSol/main/AuraList.ini"
+    try {
+        UrlDownloadToFile, %AurasURL%, %fishSolAuraFilePath%
+    } catch {
+        if !FileExist(fishSolAuraFilePath) {
+            MsgBox, 16, Error, Failed to get Aura List.
+        }
+    }
+
+    IniRead, AuraListOrderRaw, %fishSolAuraFilePath%, AuraListOrder, Order
+    IniRead, AuraListTransOrderRaw, %fishSolAuraFilePath%, AuraListTransOrder, Order
+    AuraListOrder := StrSplit(AuraListOrderRaw, ",")
+    AuraListTransOrder := StrSplit(AuraListTransOrderRaw, ",")
+    AuraList := {}
+    for i, aura in AuraListOrder
+    AuraList[aura] := 1
+
+    EnabledAuras := {}
+    for i, aura in AuraListOrder
+    EnabledAuras[aura] := 1
+
+    AuraListTrans := {}
+    for i, aura in AuraListTransOrder
+    AuraListTrans[aura] := 1
+return
+
 
 StartAutoClicker:
     Gui, Submit, NoHide
@@ -2590,7 +2762,7 @@ AutoClickTick:
 return
 
 AuraBiomeDetect:
-global webhookURL, webhookID, clipWebhookPing, prevState, blehblehbleh, prevBiome, biome, webResponse, auraColor
+global webhookURL, webhookID, clipWebhookPing, prevState, prevBiome, biome, webResponse
     logDir := LocalAppData "\Roblox\logs"
 
     newestTime := 0
@@ -2634,7 +2806,6 @@ global webhookURL, webhookID, clipWebhookPing, prevState, blehblehbleh, prevBiom
 
     if (auraDetection) {
         if (state && state != "In Main Menu" && state != "Equipped _None_" && state != prevState) {
-            blehblehbleh := ""
             webResponse := false
             if (prevState != "None") {
                 needle := Chr(92) Chr(34)
@@ -2647,29 +2818,22 @@ global webhookURL, webhookID, clipWebhookPing, prevState, blehblehbleh, prevBiom
                 auraName := StrReplace(auraName, "\", "\\")
                 auraName := StrReplace(auraName, """", "\""")
                 
-            if (!AuraListTrans.HasKey(auraName) && auraName != "Nothing" && auraName != "Heatstroke") {
+            if (!AuraListTrans.HasKey(auraName) && auraName != "Nothing") {
                     if (!AuraList.HasKey(auraName) && (!auraFilter || !EnabledAuras[auraName])) { ; normal auras
-                        ping4Aura := false
-                        SendWebhookAuras("## Aura Equipped - " auraName, auracolor)
-                    } else if (auraFilter) { ; check aura filter and see if the aura is enabled
-                        if (AuraList.HasKey(auraName) && EnabledAuras[auraName] && !webResponse) {
-                            ping4Aura := true
-                            SendWebhookAuras("## Aura Equipped - " auraName, auracolor)
-                            ping4Aura := false
+                        SendWebhook2("**Aura Equipped - " auraName "**")
+                    } else if (auraFilter) {
+                        if (AuraList.HasKey(auraName) && EnabledAuras[auraName] && !webResponse) { ; 
+                            SendWebhook2("Aura Equipped - " auraName "**")
                         } else if (AuraList.HasKey(auraName) && !EnabledAuras[auraName] && !webResponse) { ; if aura is disabled in aura filter, it js sends webhook on the aura without pinging
-                            ping4Aura := false
-                            SendWebhookAuras("## Aura Equipped - " auraName, auracolor)
+                            SendWebhook2("Aura Equipped - " auraName "**")
                         }
                     } else if (!auraFilter) { ; no aura filter, checks global list
                         if (AuraList.HasKey(auraName) && !webResponse) {
-                            ping4Aura := true
-                            SendWebhookAuras("## Aura Equipped - " auraName, auracolor)
-                            ping4Aura := false
+                            SendWebhook2("Aura Equipped - " auraName "**")
                         }
                     }
                 }
-
-                
+ 
 
                 if (auraData.HasKey(auraName)) {
                     data := auraData[auraName]
@@ -2680,10 +2844,9 @@ global webhookURL, webhookID, clipWebhookPing, prevState, blehblehbleh, prevBiom
                             SendWebhookMonarch(msg, data.color, "")
                         else
                             SendWebhook2(msg, data.color, "")
+                        }
                     }
-                }
-                
-                
+            if (ifReplayPlugin) {
                 if (auraFilter) {
                     if (AuraList.HasKey(auraName) && EnabledAuras[auraName] && detectGlobal && !webResponse) {
                         SetTimer, ClipMethod, -%triggerDelayGlobal%
@@ -2703,6 +2866,7 @@ global webhookURL, webhookID, clipWebhookPing, prevState, blehblehbleh, prevBiom
                     decideAuraClip := true
                     ShowClipTextTrans()
                 }
+            }
 
                 if (toggle && autoUnequip && auraName != "Nothing") {
                         pendingUnequip := true
@@ -2720,6 +2884,7 @@ global webhookURL, webhookID, clipWebhookPing, prevState, blehblehbleh, prevBiom
             if (autoWarp || biomeDetect) {
                 if (biome && biome != "" && biome != prevBiome) {
                     if (biomeDetect && toggle) {
+                        runTimeDisplay := displayRuntime ? FormatRuntime(GetRuntime()) : ""
 
                     ; end
                     if ((prevBiome != "" && prevBiome != "Normal") && (biome != prevBiome)) {
@@ -2732,15 +2897,19 @@ global webhookURL, webhookID, clipWebhookPing, prevState, blehblehbleh, prevBiom
                         endwebhookUnix := A_NowUTC
                         EnvSub, endwebhookUnix, 19700101000000, Seconds
 
-                        enddescription := "> ### Biome Ended - " prevBiome " "
+                        if (displayRuntime) {
+                            enddescription := "> ### Biome Ended - " prevBiome "\n> " runTimeDisplay " "
+                        } else {
+                            enddescription := "> ### Biome Ended - " prevBiome " "
+                        }
 
                         endJson := "{"
                         . """embeds"": ["
                         . "  {"
                         . "    ""title"": ""<t:" endwebhookUnix ":F> (<t:" endwebhookUnix ":R>)"","
                         . "    ""description"": """ enddescription ""","
-                        . "    ""color"": " biomeColor ","
-                        . "    ""footer"": {""text"": ""aery's fishSol v1.9"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
+                        . "    ""color"": " endColor ","
+                        . "    ""footer"": {""text"": ""Aery's fishSol V2-pre"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
                         . "    ""timestamp"": """ endTimestamp """"
                         . "  }"
                         . "],"
@@ -2773,7 +2942,11 @@ global webhookURL, webhookID, clipWebhookPing, prevState, blehblehbleh, prevBiom
                             content := ""
                         }
 
-                        description := "> ## Biome Started - " biome "\n> ### [Join Server](" privateServerLink ")  "
+                        if (displayRuntime) {
+                            description := "> ## Biome Started - " biome "\n> ### [Join Server](" privateServerLink ")\n> " runTimeDisplay "  "
+                        } else {
+                            description := "> ## Biome Started - " biome "\n> ### [Join Server](" privateServerLink ")  "
+                        }
 
                         json := "{"
                         . """embeds"": ["
@@ -2782,7 +2955,7 @@ global webhookURL, webhookID, clipWebhookPing, prevState, blehblehbleh, prevBiom
                         . "    ""description"": """ description ""","
                         . "    ""color"": " biomeColor ","
                         . "    ""thumbnail"": {""url"": """ thumbnail_url """},"
-                        . "    ""footer"": {""text"": ""aery's fishSol v1.9"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
+                        . "    ""footer"": {""text"": ""Aery's fishSol V2-pre"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
                         . "    ""timestamp"": """ startTimestamp """"
                         . "  }"
                         . "],"
@@ -2812,104 +2985,21 @@ return
 
 
 F1::
-    res := "1080p"
-    if (!toggle && offsides != true) {
-        Gui, Submit, nohide
-        if (MaxLoopInput > 0) {
-            maxLoopCount := MaxLoopInput
-        }
-        if (FishingLoopInput > 0) {
-            fishingLoopCount := FishingLoopInput
-        }
-        toggle := true
-        strangeControllerLastRun := 0
-        biomeRandomizerLastRun := 0
-
-        if (startTick = "") {
-            startTick := A_TickCount
-        }
-        if (cycleCount = "") {
-            cycleCount := 0
-        }
-        strangeControllerLastRun := 0
-        biomeRandomizerLastRun := 0
-        IniWrite, %selectedItem2%, %fishSolSettingsFilePath%, Macro, selectedItem2
-        IniWrite, %maxLoopCount%, %fishSolSettingsFilePath%, Macro, maxLoopCount
-        IniWrite, %fishingLoopCount%, %fishSolSettingsFilePath%, Macro, fishingLoopCount
-        WinActivate, ahk_exe RobloxPlayerBeta.exe
-        SetTimer, UpdateGUI, 1000
-        SetTimer, DoMouseMove, 100
-        if (activationMessage) {
-            try SendWebhook(":green_circle: Macro Started!", "7909721")
-        }
-    }
+    GoSub, StartScript
 return
 
 
 F2::
-    Gui, Submit, NoHide
-
-    if (autocrafting || toggle)
-        return
-
-    if (selectedItem = "") {
-        ToolTip, Please Select Item To Craft!, 900, 10
-        Sleep, 2500
-        ToolTip
-        return
-    }
-
-    IniWrite, %selectedItem%, %fishSolSettingsFilePath%, Macro, selectedItem
-    autocrafting := true
-    WinActivate, ahk_exe RobloxPlayerBeta.exe
-
-    ToolTip, Crafting will start in 5 seconds..., 900, 10
-    Sleep, 1000
-    ToolTip, Crafting will start in 4 seconds..., 900, 10
-    Sleep, 1000
-    ToolTip, Crafting will start in 3 seconds..., 900, 10
-    Sleep, 1000
-    ToolTip, Crafting will start in 2 seconds..., 900, 10
-    Sleep, 1000
-    ToolTip, Crafting will start in 1 second..., 900, 10
-    Sleep, 1000
-    ToolTip
-    if (activationMessage) {
-        try SendWebhook("Crafting Started on " selectedItem ":tools:", 0)
-    }
-
-    SetTimer, CraftSelected, 1000
+    GoSub, StartAutoCraft
 return
 
 F3::
-    Send, {w up}
-    Send, {a up}
-    Send, {s up}
-    Send, {d up}
-    Send, {space up}
-    Send, {e up}
-    Send, {esc up}
-    Send, {r up}
-    Send, {f up}
-    send, {shift up}
-    if (toggle) {
-        if (activationMessage) {
-            try SendWebhook(":red_circle: Macro Stopped.", "0")
-        }
-    } else if (autocrafting) {
-        if (activationMessage) {
-            try SendWebhook(":red_circle: Macro Stopped.", "0")
-        }
-    }
-    toggle := false
-    autocrafting := false
-    Reload
+    GoSub, CloseScript
 return
 
 F4::
-global blehblehbleh, webResponse, auraName
+global webResponse, auraName
 
-    blehblehbleh := "hehe"
     webResponse := true
 
         if ((detectGlobal || detectTrans) && auraDetection) {
@@ -3146,11 +3236,15 @@ if (toggle) {
             MouseClick, Left
             sleep 200
             Send, {%keyA% Down}
-            sleep 1400
+            sleep 1200
             Send, {%keyA% Up}
             sleep 75
             Send, {%keyW% Down}
-            sleep 2670
+            sleep 2200
+            Send, {%keyA% Down}
+            sleep 850
+            Send, {%keyA% Up}
+            sleep 300
             Send, {%keyW% Up}
             loopCount := 0
         }
@@ -3207,12 +3301,19 @@ if (toggle) {
         }
         }
         
-        if (restartMacroFailsafe && failsafeTime > 0 && A_TickCount - failsafeTime > 120 * 1000) {
+        if (restartMacroFailsafe && failsafeTime > 0 && A_TickCount - failsafeTime > 269 * 1000) {
+        /*
+        if (!restartWindowStart || A_TickCount - restartWindowStart > restartWindowLength) {
+                restartWindowStart := A_TickCount
+                restartMacroFailsafeTriggers := 0
+            }
             restartMacroFailsafeTriggers++
+            if (restartMacroFailsafeTriggers > 3)
+        */
         if (restartMacroFailsafePing) {
             try SendWebhookForcePing("Restart Macro Failsafe Activated - Restarting Macro...", 14495300)
         } else {
-            try SendWebhook("Fishing Failsafe Activated - Restarting Macro...", 0)
+            try SendWebhook("Restart Macro Failsafe Activated - Restarting Macro...", 14495300)
         }
         toggle := false
         SetTimer, DoMouseMove, Off
@@ -3266,11 +3367,6 @@ if (toggle) {
         FishingSpotSelling()
         return
         }
-
-        if (restartMacroFailsafeTriggers > 3) {
-            pendingRejoinFailsafe := true
-        }
-        
 
         if (!toggle) {
         Return
@@ -3372,6 +3468,7 @@ StartScript:
         WinActivate, ahk_exe RobloxPlayerBeta.exe
         SetTimer, UpdateGUI, 1000
         SetTimer, DoMouseMove, 100
+        SetTimer, AuraBiomeDetect, 1000
         if (activationMessage) {
             try SendWebhook(":green_circle: Macro Started!", "7909721")
         }
@@ -3391,11 +3488,11 @@ CloseScript:
     send, {shift up}
     if (toggle) {
         if (activationMessage) {
-            try SendWebhook(":red_circle: Macro Stopped.", "0")
+            try SendWebhook(":red_circle: Macro Stopped.", "14495300")
         }
     } else if (autocrafting) {
         if (activationMessage) {
-            try SendWebhook(":red_circle: Macro Stopped.", "0")
+            try SendWebhook(":red_circle: Macro Stopped.", "14495300")
         }
     }
     toggle := false
@@ -3436,6 +3533,7 @@ StartAutoCraft:
     }
 
     SetTimer, CraftSelected, 1000
+    SetTimer, AuraBiomeDetect, 1000
 return
 
 Dev1NameClick:
@@ -3539,6 +3637,20 @@ CheckItemDescription1080p(senstivity, list*) {
     }
     return true
 }
+
+SelectTab(name) {
+    global tabNames
+    GuiControl, ChooseString, MainTabs, %name%
+    for i, n in tabNames {
+        active := (n = name)
+        GuiControl, % "+c" (active ? "FFAA00" : "8892A6"), TabBtn_%n%
+        GuiControl, % "+c" (active ? "FFAA00" : "131A2B"), TabBar_%n%
+    }
+}
+
+TabClick:
+    SelectTab(SubStr(A_GuiControl, 8))
+return
 
 ReleasesClick:
     Run, https://github.com/knowaery/Aery-s-fishSol
