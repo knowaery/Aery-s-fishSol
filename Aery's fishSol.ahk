@@ -2052,10 +2052,7 @@ FishingSpotSelling() {
         MouseMove, 828, 404, 3
         sleep 200
         MouseClick, Left
-        sleep 400
-        PixelSearch, , , 560, 640, 680, 645, 0xFFFFFF, 1, Fast RGB
-        if ErrorLevel != 0
-        break
+        sleep 200
         MouseMove, 680, 804, 3
         sleep 200
         MouseClick, Left
@@ -2066,7 +2063,6 @@ FishingSpotSelling() {
         sleep 1000
         loopCount++
     }
-
     MouseMove, 1458, 266, 3
     sleep 200
     MouseClick, Left
@@ -2824,13 +2820,13 @@ global webhookURL, webhookID, clipWebhookPing, prevState, prevBiome, biome, webR
                         SendWebhook2("**Aura Equipped - " auraName "**")
                     } else if (auraFilter) {
                         if (AuraList.HasKey(auraName) && EnabledAuras[auraName] && !webResponse) { ; 
-                            SendWebhook2("Aura Equipped - " auraName "**")
+                            SendWebhook2("**Aura Equipped - " auraName "**")
                         } else if (AuraList.HasKey(auraName) && !EnabledAuras[auraName] && !webResponse) { ; if aura is disabled in aura filter, it js sends webhook on the aura without pinging
-                            SendWebhook2("Aura Equipped - " auraName "**")
+                            SendWebhook2("**Aura Equipped - " auraName "**")
                         }
                     } else if (!auraFilter) { ; no aura filter, checks global list
                         if (AuraList.HasKey(auraName) && !webResponse) {
-                            SendWebhook2("Aura Equipped - " auraName "**")
+                            SendWebhook2("**Aura Equipped - " auraName "**")
                         }
                     }
                 }
@@ -3213,24 +3209,21 @@ if (toggle) {
             sleep 800
             loopCount := 0
 
-            while (loopCount < fishingLoopCount) {
-                MouseMove, 828, 404, 3
-                sleep 200
-                MouseClick, Left
-                sleep 400
-                PixelSearch, , , 560, 640, 680, 645, 0xFFFFFF, 1, Fast RGB
-                if ErrorLevel != 0
-                break
-                MouseMove, 680, 804, 3
-                sleep 200
-                MouseClick, Left
-                sleep 300
-                MouseMove, 801, 626, 3
-                sleep 200
-                MouseClick, Left
-                sleep 1000
-                loopCount++
-            }
+        while (loopCount < fishingLoopCount) {
+            MouseMove, 828, 404, 3
+            sleep 200
+            MouseClick, Left
+            sleep 200
+            MouseMove, 680, 804, 3
+            sleep 200
+            MouseClick, Left
+            sleep 300
+            MouseMove, 801, 626, 3
+            sleep 200
+            MouseClick, Left
+            sleep 1000
+            loopCount++
+        }
 
             MouseMove, 1458, 266, 3
             sleep 200
