@@ -1,15 +1,21 @@
-December 15th 2026                                                                                              (Commit 284)
-                                                                                                                            2pre
-• UI Redsign
-• Fixed Pathing after selling fish
-• Changed Icon
-• Restart Macro Failsafe: 4 Minutes -> 5 Minutes
-• Created a plugins feature (For Replay)
+December 20th 2026                                                                                              (Commit 287)
+                                                                                                                            2 (Release)
+• Added Restart Macro Options
+• Added Auto Rejoin Failsafe
+• Fixed several issues
 
 All Commits are listed on the GitHub
 https://github.com/knowaery/Aery-s-fishSol
 
 --
+
+December 15th 2026                                                                                              (Commit 283)
+                                                                                                                            2pre (Private Release)
+• UI Redsign
+• Fixed Pathing after selling fish
+• Changed Icon
+• Restart Macro Failsafe: 4 Minutes -> 5 Minutes
+• Created a plugins feature (For Replay)
 
 November 20th 2026                                                                                              (Commit 282)
                                                                                                                              1.9

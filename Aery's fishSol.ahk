@@ -57,18 +57,18 @@ if (biomeData = "") {
 
 if (auraData = "") {
     auraData := {}
-    auraData["Pixelation"]    := {color: 3348986,  msg: "**[1 in 1,073,741,824!]** \nAura detected: "}
-    auraData["Luminosity"]    := {color: 11393254, msg: "**[1 in 1,200,000,000!]** \nAura detected: "}
-    auraData["LEVIATHAN"]     := {color: 5600,     msg: "****[1 in 1,730,000,000 from Rainy!]** \nAura detected: "}
-    auraData["ASTRAIOS"]      := {color: 3920232,  msg: "**[1 in 1,750,000,000 from Singularity!]** \nAura detected: "}
-    auraData["BREAKTHROUGH"]  := {color: 3289154,  msg: "**[1 in 1,999,999,999!]** \nAura detected: "}
-    auraData["Dream Catcher"] := {color: 12476663, msg: "**[1 in 2,222,222,222 from Nighttime!]**  \nAura detected: "}
-    auraData["EQUINOX"]       := {color: 16777215, msg: "**[1 in 2,500,000,000!]** \nAura detected: "}
-    auraData["HELLBORN"]      := {color: 10373176, msg: "**[1 in 2,644,600,640]** \nAura detected: "}
-    auraData["TREE HOUSE"]    := {color: 671781,   msg: "**[3,800,000,000]** \nAura detected: "}
-    auraData["meta"]          := {color: 736657,   msg: "**[1 in 10,000 from Cyberspace!]**\nAura detected: "}
-    auraData["illusionary"]   := {color: 736657,   msg: "**THE PERFECT PUPPET**\n**[1 in 10,000,000 from Cyberspace!]** \nAura detected: "}
-    auraData["MONARCH"] := {color: 4330383, msg: "**[1 in 3,000,000,000 from Corruption!]**\nAura detected: ", monarch: true}
+    auraData["Pixelation"]    := {color: 3348986,  msg: "**[1 in 1,073,741,824!]** \n**Aura detected: **"}
+    auraData["Luminosity"]    := {color: 11393254, msg: "**[1 in 1,200,000,000!]** \n**Aura detected: **"}
+    auraData["LEVIATHAN"]     := {color: 5600,     msg: "****[1 in 1,730,000,000 from Rainy!]** \n**Aura detected: **"}
+    auraData["ASTRAIOS"]      := {color: 3920232,  msg: "**[1 in 1,750,000,000 from Singularity!]** \n**Aura detected: **"}
+    auraData["BREAKTHROUGH"]  := {color: 3289154,  msg: "**[1 in 1,999,999,999!]** \n**Aura detected: **"}
+    auraData["Dream Catcher"] := {color: 12476663, msg: "**[1 in 2,222,222,222 from Nighttime!]**  \n**Aura detected: **"}
+    auraData["EQUINOX"]       := {color: 16777215, msg: "**[1 in 2,500,000,000!]** \n**Aura detected: **"}
+    auraData["HELLBORN"]      := {color: 10373176, msg: "**[1 in 2,644,600,640]** \n**Aura detected: **"}
+    auraData["TREE HOUSE"]    := {color: 671781,   msg: "**[3,800,000,000]** \n**Aura detected: **"}
+    auraData["meta"]          := {color: 736657,   msg: "**[1 in 10,000 from Cyberspace!]** \n**Aura detected: **"}
+    auraData["illusionary"]   := {color: 736657,   msg: "**THE PERFECT PUPPET**\n**[1 in 10,000,000 from Cyberspace!]** \n**Aura detected: **"}
+    auraData["MONARCH"] := {color: 4330383, msg: "**[1 in 3,000,000,000 from Corruption!]**\n **Aura detected: **", monarch: true}
 }
 
 ROBLOX_LOGS := LocalAppData "\Roblox\logs\*.log"
@@ -115,8 +115,8 @@ restartWindowStart := 0
 restartWindowLength := 1200000
 restartMacroFailsafeTime := 5
 autoRejoin := false
-autoRejoinTime := 0
-autoRejoinInterval := 0
+autoRejoinTime := 3
+autoRejoinInterval := 20
 
 ; Auras
 prevState := "None"
@@ -313,23 +313,19 @@ if (FileExist(fishSolSettingsFilePath)) {
 
     IniRead, tempRestartMacroFailsafeTime, %fishSolSettingsFilePath%, Macro, restartMacroFailsafeTime
     if (tempRestartMacroFailsafeTime != "ERROR" && tempRestartMacroFailsafeTime > 0)
-        tempRestartMacroFailsafeTime := tempRestartMacroFailsafeTime
+        restartMacroFailsafeTime := tempRestartMacroFailsafeTime
 
     IniRead, tempAutoRejoin, %fishSolSettingsFilePath%, Macro, autoRejoin
     if (tempAutoRejoin != "ERROR")
-        tempAutoRejoin := (tempAutoRejoin = "true" || tempAutoRejoin = "1")
+        autoRejoin := (tempAutoRejoin = "true" || tempAutoRejoin = "1")
 
-    IniRead, tempAutoRejoinTime, %fishSolSettingsFilePath%, Macro, autorejoinTime
+    IniRead, tempAutoRejoinTime, %fishSolSettingsFilePath%, Macro, autoRejoinTime
     if (tempAutoRejoinTime != "ERROR" && tempAutoRejoinTime > 0)
-    {
-        autoRejoin := tempAutoRejoinTime
-    }
+        autoRejoinTime := tempAutoRejoinTime
 
-    IniRead, tempAutoRejoinInterval, %fishSolSettingsFilePath%, Macro, autorejoinInterval
+    IniRead, tempAutoRejoinInterval, %fishSolSettingsFilePath%, Macro, autoRejoinInterval
     if (tempAutoRejoinInterval != "ERROR" && tempAutoRejoinInterval > 0)
-    {
-        autoRejoin := tempAutoRejoinInterval
-    }
+        autoRejoinInterval := tempAutoRejoinInterval
 
     for i, aura in AuraListOrder {
         IniRead, savedVal, %fishSolSettingsFilePath%, EnabledAuras, %aura%, 1
@@ -419,7 +415,7 @@ Gui, Color, 0B0F1A
 Gui, Margin, 0, 0
 
 Gui, Font, s17 cWhite Bold, Segoe UI
-Gui, Add, Text, x0 y8 w600 h45 Center BackgroundTrans c0xFFAA00, Aery's fishSol V2-pre
+Gui, Add, Text, x0 y8 w600 h45 Center BackgroundTrans c0xFFAA00, Aery's fishSol V2
 Gui, Font, s10 cWhite Normal Bold
 
 tabNames := ["Main", "Misc"]
@@ -454,7 +450,7 @@ Gui, Font, s10 c0xFF4444 Bold, Segoe UI
 Gui, Add, Text, x92 y124 w115 h20 BackgroundTrans vStatusText, Stopped
 Gui, Font, s12 cWhite Bold, Segoe UI
 Gui, Add, Text, x35 y150 w80 h34 Center +0x200 Background00C26E gStartScript vStartBtn, Start
-Gui, Add, Text, x125 y150 w80 h34 Center +0x200 BackgroundB3303A gCloseScript vStopBtn, Stop
+Gui, Add, Text, x125 y150 w80 h34 Center +0x200 BackgroundB3303A gStopScript vStopBtn, Stop
 Gui, Font, s8 c8892A6 Normal, Segoe UI
 Gui, Add, Text, x35 y192 w170 h14 BackgroundTrans, Resolution: 1080p
 
@@ -465,7 +461,7 @@ Gui, Add, Text, x495 y100 w70 h26 Center +0x200 Background1B2438 gToggleRestartM
 Gui, Font, s10 c0xFF4444 Bold, Segoe UI
 Gui, Add, Text, x455 y104 w35 h20 Right BackgroundTrans vRestartMacroFailsafeStatus, OFF
 Gui, Font, s8 c8892A6 Normal, Segoe UI
-Gui, Add, Text, x250 y132 w315 h60 BackgroundTrans, (During Macro) Automatically restarts the macro if nothing happens for 5 minutes. Before restarting, it skips the remaining fishing loops and sells all your fish.
+Gui, Add, Text, x250 y132 w315 h60 BackgroundTrans vSpecialMinuteText, (During Macro) Automatically restarts the macro if nothing happens for %restartMacroFailsafeTime% minutes. Before restarting, it skips the remaining fishing loops and sells all your fish.
 Gui, Font, s11 cWhite Bold, Segoe UI
 Gui, Add, Text, x250 y180 w140 h28 Center +0x200 Background2A4B8D gOpenRestartMacroOptions, Options
 
@@ -785,7 +781,7 @@ Gui, Font, s8 c0x888888
 Gui, Add, Text, x50 y490 w480 h1 0x10 BackgroundTrans
 
 Gui, Font, s8 c0xCCCCCC Normal
-Gui, Add, Text, x50 y495 w500 h15 BackgroundTrans, Aery's fishSol V2-pre
+Gui, Add, Text, x50 y495 w500 h15 BackgroundTrans, Aery's fishSol V2
 Gui, Add, Text, x300 y495 w500 h15 BackgroundTrans, If you need help, message me on discord. (knowaery)
 Gui, Add, Text, x50 y505 w505 h15 BackgroundTrans c0x0088FF gReleasesClick +0x200, https://github.com/knowaery/Aery-s-Fishsol
 
@@ -801,7 +797,7 @@ Gui, Add, DropDownList, x35 y162 w200 vAutoCraft gSelectItem, Heavenly Potion|Bo
 GuiControl, ChooseString, AutoCraft, %selectedItem%
 Gui, Font, s12 cWhite Bold, Segoe UI
 Gui, Add, Text, x35 y198 w95 h34 Center +0x200 Background00C26E gStartAutoCraft vStartAutoCraftBtn, Start
-Gui, Add, Text, x140 y198 w95 h34 Center +0x200 BackgroundB3303A gCloseScript vStopAutoCraftBtn, Stop
+Gui, Add, Text, x140 y198 w95 h34 Center +0x200 BackgroundB3303A gStopScript vStopAutoCraftBtn, Stop
 Gui, Font, s8 c8892A6 Normal, Segoe UI
 Gui, Add, Text, x35 y242 w200 h16 BackgroundTrans, F2 = Start  |  F3 = Stop
 
@@ -848,7 +844,7 @@ Gui, Add, Text, x305 y388 w80 h28 Center +0x200 Disabled BackgroundB3303A gStopA
 Gui, Font, s10 c0xFF4444 Bold, Segoe UI
 Gui, Add, Text, x400 y392 w60 h20 BackgroundTrans vAutoClickerStatus, OFF
 
-Gui, Show, w600 h570,  Aery's fishSol V2-pre
+Gui, Show, w600 h570, Aery's fishSol V2
 
 UpdateStatus(initialToggle, convert) {
     GuiControl,, %initialToggle%, % convert ? "ON" : "OFF"
@@ -1147,7 +1143,10 @@ ToggleRejoinMacroFailsafe:
 return
 
 ToggleAutoRejoin:
-    ToggleSetting(autoRejoin, "AutoRejoinStatus", "autoRejoin")
+    if (ToggleSetting(autoRejoin, "AutoRejoinStatus", "autoRejoin") && privateServerLink = "") {
+        TrayTip, Please Enter a Private Server Link!, Links Tab -> Private Server Link
+        ToggleSetting(autoRejoin, "AutoRejoinStatus", "autoRejoin")
+    }
 return
 
 UpdatePrivateServer:
@@ -1172,26 +1171,28 @@ UpdateWebhook:
 return
 
 UpdateRestartMacroTime:
-Gui, Submit, nohide
-if (RestartMacroFailsafeTime > 0) {
-    restartMacroFailsafeTime := RestartMacroFailsafeTimeInput
-    IniWrite, %restartMacroFailsafeTime%, %fishSolSettingsFilePath%, Macro, restartMacroFailsafeTime
-}
+    Gui, Submit, NoHide
+    if (RestartMacroFailsafeTimeInput > 0) {
+        restartMacroFailsafeTime := RestartMacroFailsafeTimeInput
+        IniWrite, %restartMacroFailsafeTime%, %fishSolSettingsFilePath%, Macro, restartMacroFailsafeTime
+        unit := (restartMacroFailsafeTime = 1) ? "minute" : "minutes"
+        GuiControl, 1:, SpecialMinuteText, (During Macro) Automatically restarts the macro if nothing happens for %restartMacroFailsafeTime% %unit%. Before restarting, it skips the remaining fishing loops and sells all your fish.
+    }
 return
 
 UpdateAutoRejoinTime:
-    Gui, Submit, nohide
-    if (autoRejoinTime > 0) {
-    autoRejoinTime := autoRejoinTimeInput
-    IniWrite, %autoRejoinTime%, %fishSolSettingsFilePath%, Macro, autoRejoinTime
+    Gui, Submit, NoHide
+    if (AutoRejoinTimeInput > 0) {
+        autoRejoinTime := AutoRejoinTimeInput
+        IniWrite, %autoRejoinTime%, %fishSolSettingsFilePath%, Macro, autoRejoinTime
     }
 return
 
 UpdateAutoRejoinInterval:
-    Gui, Submit, nohide
-    if (autoRejoinInterval > 0) {
-    autoRejoinInterval := autoRejoinIntervalInput
-    IniWrite, %autoRejoinInterval%, %fishSolSettingsFilePath%, Macro, autoRejoinInterval
+    Gui, Submit, NoHide
+    if (AutoRejoinIntervalInput > 0) {
+        autoRejoinInterval := AutoRejoinIntervalInput
+        IniWrite, %autoRejoinInterval%, %fishSolSettingsFilePath%, Macro, autoRejoinInterval
     }
 return
 
@@ -1219,7 +1220,7 @@ SendWebhook(text, color := 16777215) {
     . """title"": """ text ""","
     . """color"": " color ","
     . """footer"": {"
-    . """text"": ""Aery's fishSol V2-pre"","
+    . """text"": ""Aery's fishSol V2"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1265,7 +1266,7 @@ SendWebhook2(description, color := 16777215, imageURL := "") {
     . """color"": " color ","
     . imageBlock
     . """footer"": {"
-    . """text"": ""Aery's fishSol V2-pre"","
+    . """text"": ""Aery's fishSol V2"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1303,7 +1304,7 @@ SendWebhookForcePing(text, color := 16777215) {
     . """title"": """ text ""","
     . """color"": " color ","
     . """footer"": {"
-    . """text"": ""Aery's fishSol V2-pre"","
+    . """text"": ""Aery's fishSol V2"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1349,7 +1350,7 @@ SendWebhook4(text, color := 16777215, imageURL := "") {
     . """color"": " color ","
     . imageBlock
     . """footer"": {"
-    . """text"": ""Aery's fishSol V2-pre"","
+    . """text"": ""Aery's fishSol V2"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1390,7 +1391,7 @@ SendWebhookMonarch(text, color := 16777215, imageURL := "") {
     . """color"": " color ","
     . imageBlock
     . """footer"": {"
-    . """text"": ""Aery's fishSol V2-pre"","
+    . """text"": ""Aery's fishSol V2"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1654,6 +1655,24 @@ RunBiomeRandomizer() {
     sleep, 600
 }
 
+CountRestart() {
+    global startTick, autoRejoin, autoRejoinTime, autoRejoinInterval
+    global privateServerLink, restartMacroFailsafeTriggers, lastRestartInterval
+
+    if (!autoRejoin || privateServerLink = "" || autoRejoinTime < 1 || autoRejoinInterval < 1)
+        return false
+
+    intervalMs := autoRejoinInterval * 60000
+    currentInterval := (A_TickCount - startTick) // intervalMs
+
+    if (currentInterval != lastRestartInterval) {
+        lastRestartInterval := currentInterval
+        restartMacroFailsafeTriggers := 0
+    }
+
+    restartMacroFailsafeTriggers++
+    return (restartMacroFailsafeTriggers >= autoRejoinTime)
+}
 
 UpdateGUI:
 if (toggle) {
@@ -1723,15 +1742,42 @@ ServerLinkConverter() {
 }
 
 RunRejoin() {
+    global privateServerLinkDeepLink
+    maxAttempts := 3
+
     SendWebhook("Rejoining Private Server link...", 0)
-    Process, Close, RobloxPlayerBeta.exe
-    sleep 2000
-    Run, % "powershell -NoProfile -Command ""Start-Process '" . privateServerLinkDeepLink . "'"""
-    sleep 30000
+
+    Loop, %maxAttempts% {
+        Process, Close, RobloxPlayerBeta.exe
+        sleep 5000
+        Run, % "powershell -NoProfile -Command ""Start-Process '" . privateServerLinkDeepLink . "'"""
+        sleep 45000
+
+        Process, Exist, RobloxPlayerBeta.exe
+        if (ErrorLevel)
+            break
+
+        if (A_Index < maxAttempts) {
+            SendWebhook("Roblox didn't launch, retrying... (" A_Index "/" maxAttempts ")", 0)
+        } else {
+            SendWebhook("Roblox failed to launch after " maxAttempts " attempts. Macro stopped.", 14495300)
+            Gosub, StopScript
+            return
+        }
+    }
+
     WinActivate, ahk_exe RobloxPlayerBeta.exe
     sleep 5000
-    EnsureFullscreen()
-    sleep, 15000
+    sleep, 30000
+    MouseMove, 251, 997, 3
+    Sleep, 300
+    Click, Left
+    sleep, 5000
+    Click, Left
+    sleep, 500
+    WinActivate, ahk_exe RobloxPlayerBeta.exe
+    sleep 5000
+    sleep, 30000
     MouseMove, 251, 997, 3
     Sleep, 300
     Click, Left
@@ -1841,16 +1887,6 @@ ClipCountdown() {
 }
 
 ; tool functions
-
-EnsureFullscreen() {
-    WinActivate, ahk_exe RobloxPlayerBeta.exe
-    sleep, 250
-    PixelGetColor, robloxicon, 42, 41, RGB
-    if (robloxicon != 0xF7F7F8) {
-        Send, {F11}
-        Sleep, 1000
-    }
-}
 
 ClipMethod:
     if (ifReplayPlugin) {
@@ -2648,9 +2684,6 @@ WebhookListClose:
 return
 
 OpenRestartMacroOptions:
-    MsgBox, 16, Error, This setting is a current work in progress. Please wait until the offical release.
-    return
-
     Gui, RestartMacroOptions:New, +AlwaysOnTop, Restart Macro Failsafe Options
     Gui, Color, 0B0F1A
     Gui, Margin, 0, 0
@@ -2661,11 +2694,11 @@ OpenRestartMacroOptions:
     Gui, Add, Text, x30 y40 w540 h16 BackgroundTrans, Customize what you want the Restart Macro Failsafe to do.
 
     Gui, Font, s9 cWhite Bold, Segoe UI
-    Gui, Add, Text, x31 y70 w350 h20 BackgroundTrans, How long before the macro restarts? (Minutes):
+    Gui, Add, Text, x31 y70 w350 h20 BackgroundTrans, How long of inactivity before the macro restarts? (Minutes):
     Gui, Font, s10 cBlack Bold, Segoe UI
     Gui, Add, Edit, x31 y88 w60 h22 -E0x200 -Border BackgroundWhite Number vRestartMacroFailsafeTimeInput gUpdateRestartMacroTime, %restartMacroFailsafeTime%
 
-    Gui, Add, Progress, x20 y136 w560 h210 Background131A2B -Theme Disabled
+    Gui, Add, Progress, x20 y136 w560 h200 Background131A2B -Theme Disabled
     Gui, Font, s10 cWhite Bold, Segoe UI
     Gui, Add, Text, x31 y150 w350 h20 BackgroundTrans, Auto-Rejoin Private Server
     Gui, Font, s10 cWhite Bold, Segoe UI
@@ -2673,7 +2706,7 @@ OpenRestartMacroOptions:
     Gui, Font, s10 c0xFF4444 Bold, Segoe UI
     Gui, Add, Text, x441 y154 w35 h20 Right BackgroundTrans vAutoRejoinStatus, OFF
     Gui, Font, s8 c8892A6 Normal, Segoe UI
-    Gui, Add, Text, x31 y180 w530 h16 BackgroundTrans, Allow the macro to auto rejoin the private server link after (variable) restarts within a (variable) interval
+    Gui, Add, Text, x31 y180 w530 h28 BackgroundTrans, Rejoins the private server instead of restarting once the macro has restarted enough times within one interval.
 
     Gui, Font, s9 cWhite Bold, Segoe UI
     Gui, Add, Text, x31 y210 w350 h20 BackgroundTrans, How many restarts before rejoining?
@@ -2685,11 +2718,9 @@ OpenRestartMacroOptions:
     Gui, Font, s10 cBlack Bold, Segoe UI
     Gui, Add, Edit, x31 y278 w60 h22 -E0x200 -Border BackgroundWhite Number vAutoRejoinIntervalInput gUpdateAutoRejoinInterval, %autoRejoinInterval%
     Gui, Font, s8 c8892A6 Normal, Segoe UI
-    Gui, Add, Text, x30 y302 w540 h16 BackgroundTrans, (Example) If interval is set to 20 minutes, the macro will track 20 minute intervals from start and track how many restarts happened within those 20 minutes. 
-    Gui, Add, Text, x30 y317 w540 h16 BackgroundTrans, (Example) If interval is set to 20 minutes and restarts before rejoining is set to 3, If 3 restarts are tracked within 20 minutes, the macro will automatically trigger Auto-Rejoin Restart.
-    UpdateStatus("AutoRejoinStatus", autoRejoin)
+    Gui, Add, Text, x30 y302 w540 h32 BackgroundTrans, Example: with 3 restarts and a 20 minute interval, restarts are counted in 20 minute blocks since you pressed Start (0-20, 20-40, ...). The 3rd restart inside one block rejoins instead of restarting.
 
-    Gui, RestartMacroOptions:Show, w600 h400, Restart Macro Options List
+    Gui, RestartMacroOptions:Show, w600 h350, Restart Macro Options List
 return
 
 
@@ -2906,7 +2937,7 @@ global webhookURL, webhookID, clipWebhookPing, prevState, prevBiome, biome, webR
                         . "    ""title"": ""<t:" endwebhookUnix ":F> (<t:" endwebhookUnix ":R>)"","
                         . "    ""description"": """ enddescription ""","
                         . "    ""color"": " endColor ","
-                        . "    ""footer"": {""text"": ""Aery's fishSol V2-pre"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
+                        . "    ""footer"": {""text"": ""Aery's fishSol V2"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
                         . "    ""timestamp"": """ endTimestamp """"
                         . "  }"
                         . "],"
@@ -2952,7 +2983,7 @@ global webhookURL, webhookID, clipWebhookPing, prevState, prevBiome, biome, webR
                         . "    ""description"": """ description ""","
                         . "    ""color"": " biomeColor ","
                         . "    ""thumbnail"": {""url"": """ thumbnail_url """},"
-                        . "    ""footer"": {""text"": ""Aery's fishSol V2-pre"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
+                        . "    ""footer"": {""text"": ""Aery's fishSol V2"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
                         . "    ""timestamp"": """ startTimestamp """"
                         . "  }"
                         . "],"
@@ -2991,7 +3022,7 @@ F2::
 return
 
 F3::
-    GoSub, CloseScript
+    GoSub, StopScript
 return
 
 F4::
@@ -3295,20 +3326,21 @@ if (toggle) {
         }
         }
         
-        if (restartMacroFailsafe && failsafeTime > 0 && A_TickCount - failsafeTime > 269 * 1000) {
-        /*
-        if (!restartWindowStart || A_TickCount - restartWindowStart > restartWindowLength) {
-                restartWindowStart := A_TickCount
-                restartMacroFailsafeTriggers := 0
-            }
-            restartMacroFailsafeTriggers++
-            if (restartMacroFailsafeTriggers > 3)
-        */
+    restartDelayMs := (Max(1, restartMacroFailsafeTime) * 60 - fishingFailsafeTime) * 1000
+    if (restartMacroFailsafe && failsafeTime > 0 && A_TickCount - failsafeTime > restartDelayMs) {
+        rejoining := CountRestart()
+
+        if (rejoining)
+            restartMsg := "Auto Rejoin Failsafe Activated - Rejoining Private Server..."
+        else
+            restartMsg := "Restart Macro Failsafe Activated - Restarting Macro..."
+
         if (restartMacroFailsafePing) {
-            try SendWebhookForcePing("Restart Macro Failsafe Activated - Restarting Macro...", 14495300)
+            try SendWebhookForcePing(restartMsg, 14495300)
         } else {
-            try SendWebhook("Restart Macro Failsafe Activated - Restarting Macro...", 14495300)
+            try SendWebhook(restartMsg, 14495300)
         }
+
         toggle := false
         SetTimer, DoMouseMove, Off
         SetTimer, UpdateGUI, Off
@@ -3321,6 +3353,12 @@ if (toggle) {
         Send, {esc up}
         Send, {r up}
         sleep, 300
+
+        if (rejoining) {
+            restartMacroFailsafeTriggers := 0
+            RunRejoin()
+            return
+        }
         Send, {Esc}
         Sleep, 650
         Send, R
@@ -3469,7 +3507,7 @@ StartScript:
     }
 return
 
-CloseScript:
+StopScript:
     Send, {w up}
     Send, {a up}
     Send, {s up}
@@ -3480,18 +3518,13 @@ CloseScript:
     Send, {r up}
     Send, {f up}
     send, {shift up}
-    if (toggle) {
-        if (activationMessage) {
-            try SendWebhook(":red_circle: Macro Stopped.", "14495300")
-        }
-    } else if (autocrafting) {
-        if (activationMessage) {
-            try SendWebhook(":red_circle: Macro Stopped.", "14495300")
-        }
-    }
+    if ((toggle || autocrafting) && activationMessage)
+        try SendWebhook(":red_circle: Macro Stopped.", "14495300")
     toggle := false
     autocrafting := false
-    Reload
+    try Reload
+    Sleep, 2000
+    ExitApp
 return
 
 StartAutoCraft:
