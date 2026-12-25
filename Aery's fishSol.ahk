@@ -68,7 +68,7 @@ if (auraData = "") {
     auraData["TREE HOUSE"]    := {color: 671781,   msg: "**[3,800,000,000]** \n**Aura detected: **"}
     auraData["meta"]          := {color: 736657,   msg: "**[1 in 10,000 from Cyberspace!]** \n**Aura detected: **"}
     auraData["illusionary"]   := {color: 736657,   msg: "**THE PERFECT PUPPET**\n**[1 in 10,000,000 from Cyberspace!]** \n**Aura detected: **"}
-    auraData["MONARCH"] := {color: 4330383, msg: "**[1 in 3,000,000,000 from Corruption!]**\n **Aura detected: **", monarch: true}
+    auraData["MONARCH"]       := {color: 4330383, msg: "**[1 in 3,000,000,000 from Corruption!]**\n **Aura detected: **", monarch: true}
 }
 
 ROBLOX_LOGS := LocalAppData "\Roblox\logs\*.log"
@@ -915,7 +915,6 @@ UpdateStatus("AutoClickerStatus", autoClicker)
 GuiControl, ChooseString, SelectedBiome, %selectedBiome%
 ServerLinkConverter()
 SetTimer, AuraBiomeDetect, 1000
-
 
 
 AuraCheckChange:
@@ -2719,7 +2718,8 @@ OpenRestartMacroOptions:
     Gui, Add, Edit, x31 y278 w60 h22 -E0x200 -Border BackgroundWhite Number vAutoRejoinIntervalInput gUpdateAutoRejoinInterval, %autoRejoinInterval%
     Gui, Font, s8 c8892A6 Normal, Segoe UI
     Gui, Add, Text, x30 y302 w540 h32 BackgroundTrans, Example: with 3 restarts and a 20 minute interval, restarts are counted in 20 minute blocks since you pressed Start (0-20, 20-40, ...). The 3rd restart inside one block rejoins instead of restarting.
-
+    
+    UpdateStatus("AutoRejoinStatus", autoRejoin)
     Gui, RestartMacroOptions:Show, w600 h350, Restart Macro Options List
 return
 
