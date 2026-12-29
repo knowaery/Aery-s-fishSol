@@ -1,14 +1,17 @@
+December 29th 2026
+• 1440p Support
+
+All Commits are listed on the GitHub
+https://github.com/knowaery/Aery-s-fishSol
+
+--
+
 December 28th 2026
 • Reworked Auto Rejoin Failsafe to use logs
 • Fixed Auto Rejoin Failsafe not fixing camara
 • Created Auras Tab
 • Enhanced Aura Webhooks
 • Added Customizability to "Use Nothing"; Can now type which aura 
-
-All Commits are listed on the GitHub
-https://github.com/knowaery/Aery-s-fishSol
-
---
 
 December 20th 2026
 • Added Restart Macro Options

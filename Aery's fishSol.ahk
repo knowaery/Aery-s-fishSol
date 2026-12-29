@@ -178,8 +178,72 @@ if (auraData = "") {
 
 ROBLOX_LOGS := LocalAppData "\Roblox\logs\*.log"
 
+
+DetectResolution() {
+    global res
+    if (A_ScreenWidth >= 2560 || A_ScreenHeight >= 1440) {
+        res := "1440p"
+    } else {
+        res := "1080p"
+    }
+    return res
+}
+
+GetScaleX() {
+    global res
+    if (res = "1440p")
+        return 2560.0 / 1920.0
+    if (res = "1080p")
+        return 1.0
+    return A_ScreenWidth / 1920.0
+}
+
+GetScaleY() {
+    global res
+    if (res = "1440p")
+        return 1440.0 / 1080.0
+    if (res = "1080p")
+        return 1.0
+    return A_ScreenHeight / 1080.0
+}
+
+Sx(x) {
+    return Round(x * GetScaleX())
+}
+
+Sy(y) {
+    return Round(y * GetScaleY())
+}
+
+MoveTo(x, y, speed := 3) {
+    MouseMove, % Sx(x), % Sy(y), %speed%
+}
+
+ClickAt(x, y, button := "Left", speed := 3) {
+    MouseMove, % Sx(x), % Sy(y), %speed%
+    Sleep, 50
+    MouseClick, %button%
+}
+
+PixelAt(x, y) {
+    PixelGetColor, c, % Sx(x), % Sy(y), RGB
+    return c
+}
+
+PixelFind(ByRef outX, ByRef outY, x1, y1, x2, y2, color, variation := 0) {
+    ErrorLevel := 0
+    PixelSearch, sx, sy, % Sx(x1), % Sy(y1), % Sx(x2), % Sy(y2), %color%, %variation%, Fast RGB
+    if (ErrorLevel = 0) {
+        outX := Round(sx / GetScaleX())
+        outY := Round(sy / GetScaleY())
+        return true
+    }
+    return false
+}
+
+DetectResolution()
+
 ; Main
-res := "1080p"
 maxLoopCount := 30
 fishingLoopCount := 15
 advancedFishingDetection := false
@@ -258,6 +322,10 @@ CloseCollectionType := "Click"
 autoClicker := false
 
 if (FileExist(fishSolSettingsFilePath)) {
+    IniRead, tempResolutionMode, %fishSolSettingsFilePath%, Macro, resolutionMode
+    if (tempResolutionMode = "1080p" || tempResolutionMode = "1440p") {
+        res := tempResolutionMode
+    }
     IniRead, tempMaxLoop, %fishSolSettingsFilePath%, Macro, maxLoopCount
     if (tempMaxLoop != "ERROR" && tempMaxLoop > 0)
     {
@@ -414,11 +482,7 @@ if (FileExist(fishSolSettingsFilePath)) {
     IniRead, tempRejoinMacroFailsafe, %fishSolSettingsFilePath%, Macro, rejoinMacroFailsafe
     if (tempRejoinMacroFailsafe != "ERROR")
         tempRejoinMacroFailsafe := (tempRejoinMacroFailsafe = "true" || tempRejoinMacroFailsafe = "1")
-
-    IniRead, tempRestartMacroFailsafeTime, %fishSolSettingsFilePath%, Macro, restartMacroFailsafeTime
-    if (tempRestartMacroFailsafeTime != "ERROR" && tempRestartMacroFailsafeTime > 0)
-        restartMacroFailsafeTime := tempRestartMacroFailsafeTime
-
+    
     IniRead, tempAutoRejoin, %fishSolSettingsFilePath%, Macro, autoRejoin
     if (tempAutoRejoin != "ERROR")
         autoRejoin := (tempAutoRejoin = "true" || tempAutoRejoin = "1")
@@ -506,7 +570,7 @@ loop % Devs.Length()
     dev%A_Index%_website      := ""
     if Devs[Randomised_DevOrder[A_INDEX]].dev_website != ""
         dev%A_Index%_website    := Devs[Randomised_DevOrder[A_INDEX]].dev_website
-    if Devs[Randomised_DevOrder[A_Index]].dev_egg != ""
+    if Devs[Randomised_DevOrder[A_INDEX]].dev_egg != ""
     {
         dev%A_Index%_egg_label    := "g"Devs[Randomised_DevOrder[A_INDEX]].dev_egg
         dev%A_Index%_egg_variable := "vIMG_"Devs[Randomised_DevOrder[A_INDEX]].dev_egg
@@ -517,7 +581,7 @@ Gui, Color, 0B0F1A
 Gui, Margin, 0, 0
 
 Gui, Font, s17 cWhite Bold, Segoe UI
-Gui, Add, Text, x0 y8 w600 h45 Center BackgroundTrans c0xFFAA00, Aery's fishSol V2-1
+Gui, Add, Text, x0 y8 w600 h45 Center BackgroundTrans c0xFFAA00, Aery's fishSol V2-2
 Gui, Font, s10 cWhite Normal Bold
 
 tabNames := ["Main", "Misc", "Links", "Auras"]
@@ -528,7 +592,6 @@ tabList := ""
 for i, n in tabNames
     tabList .= (i > 1 ? "|" : "") . n
 
-;tabW := 560 // tabNames.Length()
 tabW := 605 // tabNames.Length()
 Loop % tabNames.Length() {
     n := tabNames[A_Index]
@@ -544,19 +607,22 @@ Loop % tabNames.Length() {
 Gui, Add, Tab, -Theme -Border x-500 y44 w10000 h10000 c0B0F1A vMainTabs, %tabList%
 
 Gui, Tab, Main
-Gui, Add, Progress, x20 y92 w200 h120 Background131A2B -Theme Disabled
+Gui, Add, Progress, x20 y92 w200 h124 Background131A2B -Theme Disabled
 Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, Text, x35 y101 w170 h20 BackgroundTrans, Control Panel
-Gui, Add, Text, x35 y124 w55 h20 BackgroundTrans, Status:
+Gui, Add, Text, x35 y99 w170 h20 BackgroundTrans, Control Panel
+Gui, Add, Text, x35 y120 w55 h20 BackgroundTrans, Status:
 Gui, Font, s10 c0xFF4444 Bold, Segoe UI
-Gui, Add, Text, x92 y124 w115 h20 BackgroundTrans vStatusText, Stopped
+Gui, Add, Text, x92 y120 w115 h20 BackgroundTrans vStatusText, Stopped
 Gui, Font, s12 cWhite Bold, Segoe UI
-Gui, Add, Text, x35 y150 w80 h34 Center +0x200 Background00C26E gStartScript vStartBtn, Start
-Gui, Add, Text, x125 y150 w80 h34 Center +0x200 BackgroundB3303A gStopScript vStopBtn, Stop
-Gui, Font, s8 c8892A6 Normal, Segoe UI
-Gui, Add, Text, x35 y192 w170 h14 BackgroundTrans, Resolution: 1080p
+Gui, Add, Text, x35 y144 w80 h32 Center +0x200 Background00C26E gStartScript vStartBtn, Start
+Gui, Add, Text, x125 y144 w80 h32 Center +0x200 BackgroundB3303A gStopScript vStopBtn, Stop
+Gui, Font, s8 c8892A6 Bold, Segoe UI
+Gui, Add, Text, x35 y184 w62 h18 +0x200 BackgroundTrans, Resolution:
+Gui, Font, s8 cBlack Bold, Segoe UI
+Gui, Add, DropDownList, x98 y182 w107 vResSelector gUpdateResolution, 1080p|1440p
+GuiControl, ChooseString, ResSelector, %res%
 
-Gui, Add, Progress, x235 y92 w345 h120 Background131A2B -Theme Disabled
+Gui, Add, Progress, x235 y92 w345 h124 Background131A2B -Theme Disabled
 Gui, Font, s10 cWhite Bold, Segoe UI
 Gui, Add, Text, x250 y104 w200 h20 BackgroundTrans, Restart Macro Failsafe
 Gui, Add, Text, x495 y100 w70 h26 Center +0x200 Background1B2438 gToggleRestartMacroFailsafe vRestartMacroFailsafeBtn, Toggle
@@ -765,8 +831,6 @@ if (ifReplayPlugin) {
 
 Gui, Tab, Links
 
-
-
 Gui, Add, Progress, x20 y92 w560 h88 Background131A2B -Theme Disabled
 Gui, Font, s10 cWhite Bold, Segoe UI
 Gui, Add, Text, x35 y100 w300 h20 BackgroundTrans, Private Server Link
@@ -802,10 +866,8 @@ Gui, Font, s8 c8892A6 Normal, Segoe UI
 Gui, Add, Text, x35 y420 w530 h32 BackgroundTrans, (During Macro) Detects your current biome and sends a webhook. Mentions everyone when a Glitch, Dreamspace, or Cyberspace is detected. Only detects when you are macroing.
 
 Gui, Font, s11 cWhite Bold, Segoe UI
-; background for webhook optios button
 Gui, Add, Progress, x20 y464 w276 h51 Center Background131A2B Disabled
 Gui, Add, Text, x30 y470 w255 h40 Center +0x200 Background2A4B8D gOpenWebhookList, Webhook Options
-; background for clear roblox logs button
 Gui, Add, Progress, x300 y465 w279 h51 Center Background131A2B Disabled
 Gui, Add, Text, x315 y470 w255 h40 Center +0x200 Background1B2438 gClearLogs, Clear Roblox Logs
 
@@ -834,8 +896,8 @@ Gui, Font, s9 c0xCCCCCC Normal
 Gui, Add, Text, x110 y190 w200 h15 BackgroundTrans, %dev2_role%
 Gui, Font, s9 c0xCCCCCC Normal Underline
 Gui, Add, Text, x110 y205 w200 h15 BackgroundTrans c0x0088FF gdev2LinkClick, %dev2_discord%
-Gui, Add, Picture, x50 y230 w50 h50 %dev3_egg_label% %dev3_egg_variable%, %dev3_img%
 Gui, Font, s11 cWhite Normal Bold
+Gui, Add, Picture, x50 y230 w50 h50 %dev3_egg_label% %dev3_egg_variable%, %dev3_img%
 if (dev3_website != "") {
     Gui, Add, Text, x110 y235 w200 h20 BackgroundTrans c0x0088FF gDev3NameClick, %dev3_name%
 } else {
@@ -845,8 +907,8 @@ Gui, Font, s9 c0xCCCCCC Normal
 Gui, Add, Text, x110 y255 w200 h15 BackgroundTrans, %dev3_role%
 Gui, Font, s9 c0xCCCCCC Normal Underline
 Gui, Add, Text, x110 y270 w200 h15 BackgroundTrans c0x0088FF gDev3LinkClick, %dev3_discord%
-Gui, Add, Picture, x490 y230 w50 h50 %dev4_egg_label% %dev4_egg_variable%, %dev4_img%
 Gui, Font, s11 cWhite Normal Bold
+Gui, Add, Picture, x490 y230 w50 h50 %dev4_egg_label% %dev4_egg_variable%, %dev4_img%
 if (dev4_website != "") {
     Gui, Add, Text, x280 y235 w200 h20 BackgroundTrans c0x0088FF 0x202 gDev4NameClick, %dev4_name%
 } else {
@@ -882,7 +944,6 @@ try Http.Send()
 
 changelogContent := Http.ResponseText
 
-; change
 Gui, Font, s13 cWhite Bold
 Gui, Add, Text, x50 y305 w2000 h25 BackgroundTrans, Changelog:
 Gui, Font, s9 c0xCCCCCC Normal
@@ -893,7 +954,6 @@ Gui, Add, Text, x50 y490 w480 h1 0x10 BackgroundTrans
 
 Gui, Font, s8 c0xCCCCCC Normal
 Gui, Add, Text, x50 y492 w500 h15 BackgroundTrans, Happy Holidays!
-;Gui, Add, Text, x300 y495 w500 h15 BackgroundTrans, If you need help, message me on discord. (knowaery)
 Gui, Add, Text, x50 y505 w505 h15 BackgroundTrans c0x0088FF gReleasesClick +0x200, https://github.com/knowaery/Aery-s-Fishsol
 
 Gui, Tab, Extra
@@ -955,7 +1015,7 @@ Gui, Add, Text, x305 y388 w80 h28 Center +0x200 Disabled BackgroundB3303A gStopA
 Gui, Font, s10 c0xFF4444 Bold, Segoe UI
 Gui, Add, Text, x400 y392 w60 h20 BackgroundTrans vAutoClickerStatus, OFF
 
-Gui, Show, w600 h570, Aery's fishSol V2-1
+Gui, Show, w600 h570, Aery's fishSol V2-2
 
 UpdateStatus(initialToggle, convert) {
     GuiControl,, %initialToggle%, % convert ? "ON" : "OFF"
@@ -1129,6 +1189,14 @@ return
 
 GuiControl, ChooseString, SelectedBiome, %selectedBiome%
 SetBatchLines, %BatchLine_Default%
+return
+
+UpdateResolution:
+    Gui, Submit, NoHide
+    if (ResSelector = "1080p" || ResSelector = "1440p") {
+        res := ResSelector
+        IniWrite, %res%, %fishSolSettingsFilePath%, Macro, resolutionMode
+    }
 return
 
 UpdateLoopCount:
@@ -1340,8 +1408,6 @@ SendWebhook(text, color := 0) {
     allowedMentions := ""
     content := ""
 
-
-
     json := "{"
     . """content"": """ content ""","
     . allowedMentions
@@ -1349,7 +1415,7 @@ SendWebhook(text, color := 0) {
     . """title"": """ text ""","
     . """color"": " color ","
     . """footer"": {"
-    . """text"": ""Aery's fishSol | V2-1"","
+    . """text"": ""Aery's fishSol | V2-2"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1395,7 +1461,7 @@ SendWebhook2(description, color := 0, imageURL := "") {
     . """color"": " color ","
     . imageBlock
     . """footer"": {"
-    . """text"": ""Aery's fishSol | V2-1"","
+    . """text"": ""Aery's fishSol | V2-2"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1425,7 +1491,6 @@ SendWebhookForcePing(text, color := 0) {
         content := ""
     }
 
-
     json := "{"
     . """content"": """ content ""","
     . allowedMentions
@@ -1433,7 +1498,7 @@ SendWebhookForcePing(text, color := 0) {
     . """title"": """ text ""","
     . """color"": " color ","
     . """footer"": {"
-    . """text"": ""Aery's fishSol | V2-1"","
+    . """text"": ""Aery's fishSol | V2-2"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1479,7 +1544,7 @@ SendWebhook4(text, color := 0, imageURL := "") {
     . """color"": " color ","
     . imageBlock
     . """footer"": {"
-    . """text"": ""Aery's fishSol V2-1"","
+    . """text"": ""Aery's fishSol V2-2"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1520,7 +1585,7 @@ SendWebhookMonarch(text, color := 0, imageURL := "") {
     . """color"": " color ","
     . imageBlock
     . """footer"": {"
-    . """text"": ""Aery's fishSol | V2-1"","
+    . """text"": ""Aery's fishSol | V2-2"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1552,7 +1617,7 @@ TestWebhook:
     . """description"": """ description ""","
     . """color"": " color ","
     . """footer"": {"
-    . """text"": ""Aery's fishSol | V2-1"","
+    . """text"": ""Aery's fishSol | V2-2"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1568,41 +1633,32 @@ return
 ; Strange Controller toggle
 RunStrangeController() {
     global biomeItemMessage
-    MouseMove, 45, 521, 3
+    ClickAt(45, 521, "Left", 3)
     sleep 300
-    Click, Left
-    MouseMove, 1280, 343, 3
+    ClickAt(1280, 343, "Left", 3)
     sleep 300
-    Click, Left
-    MouseMove, 820, 370, 3
+    ClickAt(820, 370, "Left", 3)
     sleep 300
-    Click, Left
     Clipboard := "Strange Controller"
     sleep 150
     Send, ^v
     sleep 300
-    MouseMove, 850, 485, 3
+    ClickAt(850, 485, "Left", 3)
     sleep 300
-    Click, Left            
-    MouseMove, 690, 585, 3
+    MoveTo(690, 585, 3)
     sleep 300
     if (biomeItemMessage) {
         SendWebhook(":joystick: Strange Controller Activated!", 0)
     }
     Click, Left
     sleep 600
-    MouseMove, 1414, 300, 3
-    sleep 300
-    Click, Left
+    ClickAt(1414, 300, "Left", 3)
     sleep, 600
 }
 
 ; Biome Selector Toggle
 RunBiomeSelector() {
-    global selectedBiome
-    global currentBiome
-    global res
-    global biomeItemMessage
+    global selectedBiome, currentBiome, res, biomeItemMessage
     SetBatchLines, -1
     if (selectedBiome = "") {
         return
@@ -1611,12 +1667,9 @@ RunBiomeSelector() {
     StringUpper, normalizedSelected, % StrReplace(selectedBiome, " ", "")
     StringUpper, normalizedCurrent, % StrReplace(currentBiome, " ", "")
 
-
     if (normalizedSelected = normalizedCurrent && currentBiome != "None") {
         return
     }
-
-    tryCount := 0
 
     Starfall := "0x1C73FF"
     Hell := "0xFF3737"
@@ -1649,74 +1702,55 @@ RunBiomeSelector() {
             COLOR := Heaven
     }
 
-        MouseMove, 36, 513, 3
-        sleep 200
-        MouseClick, Left
-        sleep 200
-        MouseMove, 1272, 338, 3
-        sleep 300
-        MouseClick, Left
-        sleep 300
-        MouseMove, 1104, 368, 3
-        sleep 300
-        MouseClick, Left
-        sleep 150
-        Clipboard := "Biome Selector"
-        sleep 150
-        Send, ^v
-        sleep 300
-        MouseMove, 848, 479, 3
-        sleep 300
-        MouseClick, Left
-        sleep 500
-        Loop 3  {   
-            if (CheckItemDescription1080p(10, 0x47c8ff, 0xff5f1f, 0xf8ac73, 0x9580ff)) {
-                MouseMove, 685, 580, 3
-                sleep 200
-                MouseClick, Left
-                inController := true
-                X_Start  := 612
-                X_End    := 614
-                Y_Start  := 370
-                Y_End    := 710
-                DRIVE_HEIGHT   := 31
-                X_Button_Center := 880
-                ConfirmX := 775
-                ConfirmY := 605
-                X_Close := 1305
-                Y_Close := 350
-                break
-            } else {
-                ; BS failsafe
-                MouseMove, 1270, 338, 3
-                sleep 300
-                MouseClick, Left
-                sleep 300
-                MouseMove, 1104, 368, 3
-                sleep 300
-                MouseClick, Left
-                sleep 150
-                Clipboard := "Biome Selector"
-                sleep 150
-                Send, ^v
-                sleep 300
-                MouseMove, 848, 479, 3
-                sleep 300
-                MouseClick, Left
-                sleep 500
-            }
-        }
-        if (!inController) {
-            MouseMove, 1305, 350, 3
+    ClickAt(36, 513, "Left", 3)
+    sleep 200
+    ClickAt(1272, 338, "Left", 3)
+    sleep 300
+    ClickAt(1104, 368, "Left", 3)
+    sleep 150
+    Clipboard := "Biome Selector"
+    sleep 150
+    Send, ^v
+    sleep 300
+    ClickAt(848, 479, "Left", 3)
+    sleep 500
+    Loop 3 {
+        if (CheckItemDescription(10, 0x47c8ff, 0xff5f1f, 0xf8ac73, 0x9580ff)) {
+            ClickAt(685, 580, "Left", 3)
+            inController := true
+            X_Start  := 612
+            X_End    := 614
+            Y_Start  := 370
+            Y_End    := 710
+            DRIVE_HEIGHT   := 31
+            X_Button_Center := 880
+            ConfirmX := 775
+            ConfirmY := 605
+            X_Close := 1305
+            Y_Close := 350
+            break
+        } else {
+            ClickAt(1270, 338, "Left", 3)
             sleep 300
-            MouseClick, Left
-            if (biomeItemMessage) {
-                SendWebhook(":joystick: Biome Selector couldn't be Found after retries!", "3225405")
-            }
+            ClickAt(1104, 368, "Left", 3)
+            sleep 150
+            Clipboard := "Biome Selector"
+            sleep 150
+            Send, ^v
+            sleep 300
+            ClickAt(848, 479, "Left", 3)
+            sleep 500
         }
+    }
+    if (!inController) {
+        ClickAt(1305, 350, "Left", 3)
+        if (biomeItemMessage) {
+            SendWebhook(":joystick: Biome Selector couldn't be Found after retries!", "3225405")
+        }
+    }
 
-    if (inController){
-        MouseMove, %X_Button_Center%, 100, 0
+    if (inController) {
+        MouseMove, % Sx(X_Button_Center), % Sy(100), 0
         sleep 3000
         if (selectedBiome = "Heaven")
         {
@@ -1724,19 +1758,17 @@ RunBiomeSelector() {
             sleep 300
             Click, WheelDown
             sleep 30
-            MouseMove, %X_Button_Center%, 100, 3
+            MouseMove, % Sx(X_Button_Center), % Sy(100), 3
             sleep 3000
         }
         loop, 3
         {
-            ErrorLevel := 0
-            PixelSearch, px, py, %X_Start%, %Y_Start%, %X_End%, %Y_End%, %COLOR%, 0, Fast RGB
-            if (ErrorLevel = 0)
+            if (PixelFind(px, py, X_Start, Y_Start, X_End, Y_End, COLOR, 0))
             {
-                PixelGetColor, out_color, %px%, %py%, RGB
+                out_color := PixelAt(px, py)
                 if (COLOR = out_color)
                 {
-                    MouseMove, %X_Button_Center%, % py + (DRIVE_HEIGHT / 2), 2
+                    MouseMove, % Sx(X_Button_Center), % Sy(py + (DRIVE_HEIGHT / 2)), 2
                     sleep 300
                     MouseClick, Left
                     biomeDetected := true
@@ -1747,31 +1779,24 @@ RunBiomeSelector() {
                 sleep 300
                 Click, % A_Index = 1 ? "WheelDown" : "WheelUp"
                 sleep 30
-                MouseMove, %X_Button_Center%, 100, 3
+                MouseMove, % Sx(X_Button_Center), % Sy(100), 3
                 sleep 3000
             }
         }
 
         if (!biomeDetected) {
-            MouseMove, %X_Close%, %Y_Close%, 3
-            sleep 300
-            MouseClick, Left
+            ClickAt(X_Close, Y_Close, "Left", 3)
             SendWebhookForcePing(":joystick: Biome Selector is Missing a Drive!", "3225405")
         } else {
             sleep 1000
-            pixelsearch, x, y, % X_Close + 50, % Y_Close + 50, % X_Close - 50, % Y_Close - 50, %Color%, 0, Fast RGB
-            if (ErrorLevel != 0)
+            if (!PixelFind(fx, fy, X_Close - 50, Y_Close - 50, X_Close + 50, Y_Close + 50, COLOR, 0))
             {
-                MouseMove, %X_Close%, %Y_Close%, 3
-                sleep 300
-                MouseClick, Left
+                ClickAt(X_Close, Y_Close, "Left", 3)
                 if (biomeItemMessage) {
                     try SendWebhook(":joystick: Biome Selector is Recharging!", "3225405")
                 }
             } else {
-                MouseMove, %ConfirmX%, %ConfirmY%, 3
-                sleep 300
-                MouseClick, Left
+                ClickAt(ConfirmX, ConfirmY, "Left", 3)
                 if (biomeItemMessage) {
                     try SendWebhook(":joystick: Biome Selector was used to select " . selectedBiome . ".", "3225405")
                 }
@@ -1788,31 +1813,25 @@ RunBiomeSelector() {
 ; Biome Randomizer Toggle
 RunBiomeRandomizer() {
     global biomeItemMessage
-    MouseMove, 45, 521, 3
+    ClickAt(45, 521, "Left", 3)
     sleep 300
-    Click, Left
-    MouseMove, 1280, 343, 3
+    ClickAt(1280, 343, "Left", 3)
     sleep 300
-    Click, Left
-    MouseMove, 820, 370, 3
-    sleep 300
-    Click, Left
+    ClickAt(820, 370, "Left", 3)
+    sleep 150
     Clipboard := "Biome Randomizer"
     sleep 150
     Send, ^v
-    MouseMove, 850, 485, 3
+    ClickAt(850, 485, "Left", 3)
     sleep 300
-    Click, Left            
-    MouseMove, 690, 585, 3
+    MoveTo(690, 585, 3)
     sleep 300
     if (biomeItemMessage) {
         SendWebhook(":joystick: Biome Randomizer Activated!", 0)
     }
     Click, Left
     sleep 300
-    MouseMove, 1414, 300, 3
-    sleep 300
-    Click, Left
+    ClickAt(1414, 300, "Left", 3)
     sleep, 600
 }
 
@@ -1922,25 +1941,19 @@ RunRejoin() {
 
     WinActivate, ahk_exe RobloxPlayerBeta.exe
     sleep, 35000
-    MouseMove, 251, 997, 3
-    Sleep, 300
-    Click, Left
+    ClickAt(251, 997, "Left", 3)
     sleep, 5000
     Click, Left
     sleep, 500
     WinActivate, ahk_exe RobloxPlayerBeta.exe
     sleep, 30000
-    MouseMove, 251, 997, 3
-    Sleep, 300
-    Click, Left
+    ClickAt(251, 997, "Left", 3)
     sleep, 5000
     Click, Left
     sleep, 5000
     if (closeCollectionType = "\ Key/UI Navigation") {
         sleep, 1000
-        MouseMove, 47, 467, 3
-        sleep 220
-        Click, Left
+        ClickAt(47, 467, "Left", 3)
         sleep 320
         Send, {\}
         sleep, 400
@@ -1954,21 +1967,16 @@ RunRejoin() {
         sleep 300
     } else if (closeCollectionType = "Click") {
         sleep, 1000
-        MouseMove, 47, 467, 3
+        ClickAt(47, 467, "Left", 3)
         sleep 220
-        Click, Left
-        sleep 220
-        MouseMove, 382, 126, 3
-        sleep 220
-        Click, Left
+        ClickAt(382, 126, "Left", 3)
         sleep 220
         Click, WheelUp 80
         sleep 500
         Click, WheelDown 45
         sleep 300
     }
-    MouseMove, 600, 600, 3
-    Click, Left
+    ClickAt(600, 600, "Left", 3)
     sleep 500
     GoSub, ClearLogs
     SendWebhook("Going to fishing spot...", 0)
@@ -2013,7 +2021,7 @@ CountdownTooltip(baseText, seconds, x, y, ByRef cancelFlag) {
             return
         remaining := seconds - A_Index + 1
         label := (remaining = 1) ? baseText : baseText " (" remaining ")"
-        ToolTip, %label%, %x%, %y%
+        ToolTip, %label%, % Sx(x), % Sy(y)
         Sleep, 1000
     }
     ToolTip
@@ -2048,7 +2056,7 @@ ClipMethod:
     if (clipWebhook) {
         if (clipType = "Nvidia: Alt + F10") {
             Sleep, 1500
-            PixelGetColor, nvidiacolor, 1622, 155, RGB
+            nvidiacolor := PixelAt(1622, 155)
             if (nvidiacolor = 0x76B900)
                 try SendWebhook4(auraName . " has successfully been Clipped!", 0)
             else
@@ -2074,27 +2082,26 @@ ClipBiome() {
 
 PopSkips() {
     Sleep, 5000
-    Click, 45, 521
+    ClickAt(45, 521, "Left", 0)
     sleep 300
-    Click, 1280, 343
+    ClickAt(1280, 343, "Left", 0)
     sleep 300
-    Click, 820, 370
+    ClickAt(820, 370, "Left", 0)
     sleep 300
     if (skipType = "Transcendent Potion") {
         Send, Transcendent Potion
     } else {
         Send, Warp Potion
     }
-    Click, 850, 485
+    ClickAt(850, 485, "Left", 0)
     sleep 300
-    Click, 690, 585
+    ClickAt(690, 585, "Left", 0)
     sleep 300
-    Click, 1414, 300
+    ClickAt(1414, 300, "Left", 0)
     sleep, 600
 }
 
 CraftSelected:
-
     if (selectedItem = "Heavenly Potion") {
         Gosub, CraftHeavenly
     } else if (selectedItem = "Bound Potion") {
@@ -2111,55 +2118,38 @@ CraftSelected:
 return
 
 DoAutoUnequip() {
-    MouseMove, 45, 412, 3
+    ClickAt(45, 412, "Left", 3)
     sleep 150
-    Click, Left
+    ClickAt(830, 441, "Left", 3)
     sleep 150
-    MouseMove, 830, 441, 3
-    sleep 150
-    Click, Left
-    sleep 150
-    MouseMove, 634, 638, 3
-    sleep 159
-    Click, Left
+    ClickAt(634, 638, "Left", 3)
     sleep 1200
     Click, Left
     sleep 150
-    MouseMove, 1425, 303, 3
-    sleep 150
-    Click, Left
+    ClickAt(1425, 303, "Left", 3)
     sleep 150
 }
 
 DoUseSpecialAura() {
-    MouseMove, 45, 412, 3
+    ClickAt(45, 412, "Left", 3)
     sleep 150
-    Click, Left
-    sleep 150
-    MouseMove, 820, 340, 3
+    ClickAt(820, 340, "Left", 3)
     sleep, 250
-    Click, Left
+    ClickAt(820, 370, "Left", 3)
     sleep, 250
-    MouseMove, 820, 370, 3
-    sleep 250
-    Click, Left
     Send, %unequipAura%
     sleep 150
-    MouseMove, 830, 441, 3
+    MoveTo(830, 441, 3)
     sleep 500
     Send, {WheelUp 100}
     Sleep, 750
     Click, Left
     sleep 300
-    MouseMove, 634, 638, 3
-    sleep 150
-    Click, Left
+    ClickAt(634, 638, "Left", 3)
     sleep 700
     Click, Left
     Sleep, 250
-    MouseMove, 1425, 303, 3
-    sleep 150
-    Click, Left
+    ClickAt(1425, 303, "Left", 3)
     sleep 150
 }
 
@@ -2167,6 +2157,7 @@ FishingSpotSelling() {
     global keyW, keyA, azertyPathing, res, toggle, maxLoopCount, fishingLoopCount
     global strangeControllerLastRun, biomeRandomizerLastRun
     global startTick, cycleCount, restartingMacro, MaxLoopInput, FishingLoopInput
+    GuiControl, ChooseString, ResSelector, %res%
     keyW := azertyPathing ? "z" : "w"
     keyA := azertyPathing ? "q" : "a"
     Send, {%keyW% Down}
@@ -2208,36 +2199,24 @@ FishingSpotSelling() {
     sleep 300
     Send {e Up}
     sleep 300
-    MouseMove, 956, 803, 3
+    ClickAt(956, 803, "Left", 3)
     sleep 50
-    MouseClick, Left
-    sleep 50
-    MouseClick, Left
+    Click, Left
     sleep 200
-    MouseMove, 956, 938, 3
-    sleep 200
-    MouseClick, Left
+    ClickAt(956, 938, "Left", 3)
     sleep 800
     loopCount := 0
 
     while (loopCount < fishingLoopCount) {
-        MouseMove, 828, 404, 3
+        ClickAt(828, 404, "Left", 3)
         sleep 200
-        MouseClick, Left
-        sleep 200
-        MouseMove, 680, 804, 3
-        sleep 200
-        MouseClick, Left
+        ClickAt(680, 804, "Left", 3)
         sleep 300
-        MouseMove, 801, 626, 3
-        sleep 200
-        MouseClick, Left
+        ClickAt(801, 626, "Left", 3)
         sleep 1000
         loopCount++
     }
-    MouseMove, 1458, 266, 3
-    sleep 200
-    MouseClick, Left
+    ClickAt(1458, 266, "Left", 3)
     sleep 200
     Send, {%keyA% Down}
     sleep 1200
@@ -2293,9 +2272,7 @@ CraftHeavenly:
     if (IfAdded != "Heavenly") {
         IfAdded := "Heavenly"
 
-        MouseMove, 1500, 275, 3
-        Sleep, 200
-        Click, Left
+        ClickAt(1500, 275, "Left", 3)
         Sleep, 200
 
         Send, ^a
@@ -2305,67 +2282,50 @@ CraftHeavenly:
         Send {Enter}
         Sleep, 200
 
-        MouseMove, 1500, 367, 3
-        Sleep, 500
-        Click, Left
+        ClickAt(1500, 367, "Left", 3)
         Sleep, 200
 
-        MouseMove, 200, 830, 3
-        Sleep, 200
-        Click, Left
+        ClickAt(200, 830, "Left", 3)
         Sleep, 200
     }
 
-        if (!useCelestial || !useExotic){
-            MouseMove, 1023, 437, 3
-            Sleep, 200
-            Click, Left
-            Sleep, 200
-            Send, ^a
-            Sleep, 200
-            Send, 250
-            Sleep, 200
-            MouseMove, 1130, 437, 3
-            Sleep, 1000
-            Click, Left
-            Sleep, 1000
-        }
-
-        if (useCelestial && !useExotic) {
-            MouseMove, 1130, 487, 3
-            Sleep, 500
-            Click, Left
-            Sleep, 500
-            Click, Left
-            Sleep, 500
-        }
-
-        if (useExotic && !useCelestial) {
-            MouseMove, 1130, 537, 3
-            Sleep, 500
-            Click, Left
-            Sleep, 500
-        }
-
-        if (useExotic && useCelestial) {
-            MouseMove, 850, 688, 3
-            Sleep, 500
-            Click, Left
-            Sleep, 500
-        }
-
-        MouseMove, 1084, 688, 3
+    if (!useCelestial || !useExotic){
+        ClickAt(1023, 437, "Left", 3)
+        Sleep, 200
+        Send, ^a
+        Sleep, 200
+        Send, 250
+        Sleep, 200
+        ClickAt(1130, 437, "Left", 3)
         Sleep, 1000
-        Click, Left
-        sleep, 350
-        if (toggle) {
-            PixelGetColor, finishcraftcolor, 870, 920, RGB
-            if (finishcraftcolor = 0x040F04) {
-                totalCraftedhp++
-            }
-        }
-        Sleep, 2500
+    }
 
+    if (useCelestial && !useExotic) {
+        ClickAt(1130, 487, "Left", 3)
+        Sleep, 500
+        Click, Left
+        Sleep, 500
+    }
+
+    if (useExotic && !useCelestial) {
+        ClickAt(1130, 537, "Left", 3)
+        Sleep, 500
+    }
+
+    if (useExotic && useCelestial) {
+        ClickAt(850, 688, "Left", 3)
+        Sleep, 500
+    }
+
+    ClickAt(1084, 688, "Left", 3)
+    sleep, 350
+    if (toggle) {
+        finishcraftcolor := PixelAt(870, 920)
+        if (finishcraftcolor = 0x040F04) {
+            totalCraftedhp++
+        }
+    }
+    Sleep, 2500
 return
 
 CraftBound:
@@ -2374,9 +2334,7 @@ CraftBound:
     if (IfAdded != "Bounded") {
         IfAdded := "Bounded"
 
-        MouseMove, 1500, 275, 3
-        Sleep, 200
-        Click, Left
+        ClickAt(1500, 275, "Left", 3)
         Sleep, 200
 
         Send, ^a
@@ -2386,45 +2344,33 @@ CraftBound:
         Send {Enter}
         Sleep, 200
 
-        MouseMove, 1500, 367, 3
-        Sleep, 500
-        Click, Left
+        ClickAt(1500, 367, "Left", 3)
         Sleep, 200
 
-        MouseMove, 200, 832, 3
-        Sleep, 200
-        Click, Left
+        ClickAt(200, 832, "Left", 3)
         Sleep, 200
     }
-    If  (!useBounded) {
-        MouseMove, 1023, 597, 3
-        Sleep, 200
-        Click, Left
+    If (!useBounded) {
+        ClickAt(1023, 597, "Left", 3)
         Sleep, 200
         Send, ^a
         Sleep, 200
         Send, 100
         Sleep, 200
 
-        MouseMove, 1130, 597, 3
-        Sleep, 200
-        Click, Left
+        ClickAt(1130, 597, "Left", 3)
         sleep, 200
     }
 
     if (useBounded) {
-        MouseMove, 850, 688, 3
-        Sleep, 500
-        Click, Left
+        ClickAt(850, 688, "Left", 3)
         Sleep, 500
     }
 
-    MouseMove, 1084, 688, 3
-    Sleep, 1000
-    Click, Left
+    ClickAt(1084, 688, "Left", 3)
     sleep, 50
     if (toggle) {
-        PixelGetColor, finishcraftcolor, 873, 917, RGB
+        finishcraftcolor := PixelAt(873, 917)
         if (finishcraftcolor = 0x40FF40) {
             totalCraftedbp++
         }
@@ -2438,9 +2384,7 @@ CraftJewerly:
     if (IfAdded != "Jewerly") {
         IfAdded := "Jewerly"
 
-        MouseMove, 1500, 275, 3
-        Sleep, 200
-        Click, Left
+        ClickAt(1500, 275, "Left", 3)
         Sleep, 200
 
         Send, ^a
@@ -2450,33 +2394,24 @@ CraftJewerly:
         Send {Enter}
         Sleep, 200
 
-        MouseMove, 1500, 367, 3
-        Sleep, 500
-        Click, Left
+        ClickAt(1500, 367, "Left", 3)
         Sleep, 200
 
-        MouseMove, 200, 832, 3
-        Sleep, 200
-        Click, Left
+        ClickAt(200, 832, "Left", 3)
         Sleep, 200
     }
 
-    MouseMove, 850, 688, 3
-    Sleep, 500
-    Click, Left
+    ClickAt(850, 688, "Left", 3)
     Sleep, 2000
-    MouseMove, 1084, 688, 3
-    Sleep, 1000
-    Click, Left
+    ClickAt(1084, 688, "Left", 3)
     sleep, 50
     if (toggle) {
-        PixelGetColor, finishcraftcolor, 873, 917, RGB
+        finishcraftcolor := PixelAt(873, 917)
         if (finishcraftcolor = 0x40FF40) {
             totalCraftedjp++
         }
     }
     Sleep, 1000
-
 return
 
 CraftZombie:
@@ -2485,9 +2420,7 @@ CraftZombie:
     if (IfAdded != "Zombie") {
         IfAdded := "Zombie"
 
-        MouseMove, 1500, 275, 3
-        Sleep, 200
-        Click, Left
+        ClickAt(1500, 275, "Left", 3)
         Sleep, 200
 
         Send, ^a
@@ -2497,34 +2430,25 @@ CraftZombie:
         Send {Enter}
         Sleep, 200
 
-        MouseMove, 1500, 367, 3
-        Sleep, 500
-        Click, Left
+        ClickAt(1500, 367, "Left", 3)
         Sleep, 200
 
-        MouseMove, 200, 832, 3
-        Sleep, 200
-        Click, Left
+        ClickAt(200, 832, "Left", 3)
         Sleep, 200
     }
 
-    MouseMove, 850, 688, 3
-    Sleep, 500
-    Click, Left
+    ClickAt(850, 688, "Left", 3)
     Sleep, 2000
 
-    MouseMove, 1084, 688, 3
-    Sleep, 1000
-    Click, Left
+    ClickAt(1084, 688, "Left", 3)
     sleep, 350
     if (toggle) {
-        PixelGetColor, finishcraftcolor, 846, 919, RGB
+        finishcraftcolor := PixelAt(846, 919)
         if (finishcraftcolor = 0x092509) {
             totalCraftedzp++
         }
     }
     Sleep, 1000
-
 return
 
 CraftRage:
@@ -2533,9 +2457,7 @@ CraftRage:
     if (IfAdded != "Rage") {
         IfAdded := "Rage"
 
-        MouseMove, 1500, 275, 3
-        Sleep, 200
-        Click, Left
+        ClickAt(1500, 275, "Left", 3)
         Sleep, 200
 
         Send, ^a
@@ -2545,34 +2467,25 @@ CraftRage:
         Send {Enter}
         Sleep, 200
 
-        MouseMove, 1500, 367, 3
-        Sleep, 500
-        Click, Left
+        ClickAt(1500, 367, "Left", 3)
         Sleep, 200
 
-        MouseMove, 200, 832, 3
-        Sleep, 200
-        Click, Left
+        ClickAt(200, 832, "Left", 3)
         Sleep, 200
     }
 
-    MouseMove, 850, 688, 3
-    Sleep, 250
-    Click, Left
+    ClickAt(850, 688, "Left", 3)
     Sleep, 750
 
-    MouseMove, 1084, 688, 3
-    Sleep, 400
-    Click, Left
+    ClickAt(1084, 688, "Left", 3)
     sleep, 350
     if (toggle) {
-        PixelGetColor, finishcraftcolor, 872, 917, RGB
+        finishcraftcolor := PixelAt(872, 917)
         if (finishcraftcolor = 0x228822) {
            totalCraftedrp++
         }
     }
     Sleep, 400
-
 return
 
 CraftDiver:
@@ -2580,9 +2493,7 @@ CraftDiver:
     if (IfAdded != "Diver") {
         IfAdded := "Diver"
 
-        MouseMove, 1500, 275, 3
-        Sleep, 200
-        Click, Left
+        ClickAt(1500, 275, "Left", 3)
         Sleep, 200
         Send, ^a
         Sleep, 100
@@ -2590,32 +2501,23 @@ CraftDiver:
         Sleep, 200
         Send {Enter}
         Sleep, 200
-        MouseMove, 1500, 367, 3
-        Sleep, 500
-        Click, Left
+        ClickAt(1500, 367, "Left", 3)
         Sleep, 200
-        MouseMove, 200, 832, 3
-        Sleep, 200
-        Click, Left
+        ClickAt(200, 832, "Left", 3)
         Sleep, 200
     }
 
-    MouseMove, 850, 688, 3
-    Sleep, 250
-    Click, Left
+    ClickAt(850, 688, "Left", 3)
     Sleep, 750
-    MouseMove, 1084, 688, 3
-    Sleep, 400
-    Click, Left
+    ClickAt(1084, 688, "Left", 3)
     sleep, 350
     if (toggle) {
-        PixelGetColor, finishcraftcolor, 873, 917, RGB
+        finishcraftcolor := PixelAt(873, 917)
         if (finishcraftcolor = 0x40FF40) {
             totalCrafteddip++
         }
     }
     Sleep, 2000
-
 return
 
 ; extra updaters
@@ -2693,7 +2595,7 @@ OpenAuraFilter:
         y := 55 + row * 22
         auraName := aura . "_chk"
         StringReplace, auraName, auraName, -, _, All
-        StringReplace, auraNauraNameame, auraName, %A_Space%, _, All
+        StringReplace, auraName, auraName, %A_Space%, _, All
         options := "x" x " y" y " w180 h20 BackgroundTrans c0xCCCCCC v" auraName " gAuraCheckChange"
         if (EnabledAuras[aura])
             options .= " Checked"
@@ -2799,7 +2701,6 @@ OpenWebhookList:
         Gui, Add, Text, x455 y558 w35 h20 Right BackgroundTrans vClipWebhookPingStatus, OFF
     }
 
-
     UpdateStatus("ClipWebhookStatus", clipWebhook)
     UpdateStatus("ClipWebhookPingStatus", clipWebhookPing)
     UpdateStatus("GlobalTranscendentPingStatus", globalTranscendentPing)
@@ -2849,7 +2750,6 @@ OpenRestartMacroOptions:
     Gui, RestartMacroOptions:Show, w600 h220, Restart Macro Options List
 return
 
-
 OpenRestartMacroOptionsClose:
     Gui, RestartMacroOptions:Destroy
 return
@@ -2868,7 +2768,6 @@ DownloadAuras:
     LoadAuraLists(true)
     MsgBox, 64, Information, Successfully downloaded Aura List to %A_ScriptDir%
 return
-
 
 OpenAuras:
     LoadAuraLists(false)
@@ -3067,7 +2966,7 @@ global webhookURL, webhookID, clipWebhookPing, prevState, prevBiome, biome, manu
 
                 if (!IsTranscendentAura(auraName) && auraName != "Nothing") {
                     auraLine := "**Aura Equipped - " auraName "**\n**Biome - " currentBiomeLabel "**"
-                    if (!IsGlobalAura(auraName) && (!auraFilter || !EnabledAuras[auraName])) { ; normal auras
+                    if (!IsGlobalAura(auraName) && (!auraFilter || !EnabledAuras[auraName])) {
                         SendWebhook2(auraLine)
                     } else if (auraFilter) {
                         if (IsGlobalAura(auraName) && EnabledAuras[auraName] && !manualResponse) {
@@ -3075,7 +2974,7 @@ global webhookURL, webhookID, clipWebhookPing, prevState, prevBiome, biome, manu
                         } else if (IsGlobalAura(auraName) && !EnabledAuras[auraName] && !manualResponse) {
                             SendWebhook2(auraLine)
                         }
-                    } else if (!auraFilter) { ; no aura filter, checks global list
+                    } else if (!auraFilter) {
                         if (IsGlobalAura(auraName) && !manualResponse) {
                             SendWebhook2(auraLine)
                         }
@@ -3115,137 +3014,130 @@ global webhookURL, webhookID, clipWebhookPing, prevState, prevBiome, biome, manu
                     }
                 }
 
-                    if (toggle && autoUnequip && auraName != %unequipAura%) {
-                            pendingUnequip := true
-                        }
-                    }
-
-                    prevState := state
-                    decideAuraClip := false
-                    }
+                if (toggle && autoUnequip && auraName != %unequipAura%) {
+                    pendingUnequip := true
                 }
-
-            
-    
-        
-            if (autoWarp || biomeDetect) {
-                if (biome && biome != "" && biome != prevBiome) {
-                    if (biomeDetect && toggle) {
-                        runTimeDisplay := displayRuntime ? FormatRuntime(GetRuntime()) : ""
-
-                    ; end
-                    if ((prevBiome != "" && prevBiome != "Normal") && (biome != prevBiome)) {
-                        if (biomeData.HasKey(prevBiome)) {
-                            endColor := biomeData[prevBiome].color
-                        }
-
-                        endwebhookTime := A_NowUTC
-                        endTimestamp := SubStr(endwebhookTime,1,4) "-" SubStr(endwebhookTime,5,2) "-" SubStr(endwebhookTime,7,2) "T" SubStr(endwebhookTime,9,2) ":" SubStr(endwebhookTime,11,2) ":" SubStr(endwebhookTime,13,2) ".000Z"
-                        endwebhookUnix := A_NowUTC
-                        EnvSub, endwebhookUnix, 19700101000000, Seconds
-
-                        if (displayRuntime) {
-                            enddescription := "> ### Biome Ended - " prevBiome "\n> " runTimeDisplay " "
-                        } else {
-                            enddescription := "> ### Biome Ended - " prevBiome " "
-                        }
-
-                        endJson := "{"
-                        . """embeds"": ["
-                        . "  {"
-                        . "    ""title"": ""<t:" endwebhookUnix ":F> (<t:" endwebhookUnix ":R>)"","
-                        . "    ""description"": """ enddescription ""","
-                        . "    ""color"": " endColor ","
-                        . "    ""footer"": {""text"": ""Aery's fishSol V2-1"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
-                        . "    ""timestamp"": """ endTimestamp """"
-                        . "  }"
-                        . "],"
-                        . """content"": """""
-                        . "}"
-
-                        endHttp := ComObjCreate("WinHttp.WinHttpRequest.5.1")
-                        endHttp.Open("POST", webhookURL, false)
-                        endHttp.SetRequestHeader("Content-Type", "application/json")
-                        try endHttp.Send(endJson)
-                    }
-
-                    
-                    ; start
-                    if ((biome != "" || biome = "GLITCHED" || biome = "DREAMSPACE" || biome = "CYBERSPACE" || biome = "SINGULARITY") && biome != "NORMAL") {
-                        if (biomeData.HasKey(biome)) {
-                            biomeColor    := biomeData[biome].color
-                            thumbnail_url := biomeData[biome].thumbnail
-                        }
-
-                        startwebhookTime := A_NowUTC
-                        startTimestamp := SubStr(startwebhookTime,1,4) "-" SubStr(startwebhookTime,5,2) "-" SubStr(startwebhookTime,7,2) "T" SubStr(startwebhookTime,9,2) ":" SubStr(startwebhookTime,11,2) ":" SubStr(startwebhookTime,13,2) ".000Z"
-                        startwebhookUnix := A_NowUTC
-                        EnvSub, startwebhookUnix, 19700101000000, Seconds
-
-
-                        if (biome = "GLITCHED" || biome = "DREAMSPACE" || biome = "CYBERSPACE") {
-                            content := "@everyone"
-                        } else {
-                            content := ""
-                        }
-
-                        if (displayRuntime) {
-                            description := "> ## Biome Started - " biome "\n> ### [Join Server](" privateServerLink ")\n> " runTimeDisplay "  "
-                        } else {
-                            description := "> ## Biome Started - " biome "\n> ### [Join Server](" privateServerLink ")  "
-                        }
-
-                        json := "{"
-                        . """embeds"": ["
-                        . "  {"
-                        . "    ""title"": ""<t:" startwebhookUnix ":F> (<t:" startwebhookUnix ":R>)"","
-                        . "    ""description"": """ description ""","
-                        . "    ""color"": " biomeColor ","
-                        . "    ""thumbnail"": {""url"": """ thumbnail_url """},"
-                        . "    ""footer"": {""text"": ""Aery's fishSol V2-1"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
-                        . "    ""timestamp"": """ startTimestamp """"
-                        . "  }"
-                        . "],"
-                        . """content"": """ content """"
-                        . "}"
-
-                        http := ComObjCreate("WinHttp.WinHttpRequest.5.1")
-                        http.Open("POST", webhookURL, false)
-                        http.SetRequestHeader("Content-Type", "application/json")
-                        try http.Send(json)
-                    }
-                }
-
-                if (biome = "CYBERSPACE" && toggle && autoWarp && (prevBiome != "CYBERSPACE" || prevBiome = "")) {
-                    pendingSkips := true
-                }
-
-                if ((toggle) && (detectGlobal || detectTrans) && (prevBiome = "GLITCHED" || prevBiome = "DREAMSPACE" || prevBiome = "CYBERSPACE") && (biome != prevBiome)) {
-                    ClipBiome()
-                }
-
-                prevBiome := biome
-                cancelRareBiomeWebhook := false
             }
-        }
 
-        if (toggle && disconnected && autoRejoin) {
-            disconnected := false
-            SendWebhook("Disconnect detected through logs...", 0)
-            toggle := false
-            SetTimer, DoMouseMove, Off
-            SetTimer, UpdateGUI, Off
-            Send, {w up}
-            Send, {a up}
-            Send, {s up}
-            Send, {d up}
-            Send, {space up}
-            Send, {e up}
-            Send, {esc up}
-            Send, {r up}
-            sleep, 300
-            RunRejoin()
+            prevState := state
+            decideAuraClip := false
         }
+    }
+
+    if (autoWarp || biomeDetect) {
+        if (biome && biome != "" && biome != prevBiome) {
+            if (biomeDetect && toggle) {
+                runTimeDisplay := displayRuntime ? FormatRuntime(GetRuntime()) : ""
+
+                if ((prevBiome != "" && prevBiome != "Normal") && (biome != prevBiome)) {
+                    if (biomeData.HasKey(prevBiome)) {
+                        endColor := biomeData[prevBiome].color
+                    }
+
+                    endwebhookTime := A_NowUTC
+                    endTimestamp := SubStr(endwebhookTime,1,4) "-" SubStr(endwebhookTime,5,2) "-" SubStr(endwebhookTime,7,2) "T" SubStr(endwebhookTime,9,2) ":" SubStr(endwebhookTime,11,2) ":" SubStr(endwebhookTime,13,2) ".000Z"
+                    endwebhookUnix := A_NowUTC
+                    EnvSub, endwebhookUnix, 19700101000000, Seconds
+
+                    if (displayRuntime) {
+                        enddescription := "> ### Biome Ended - " prevBiome "\n> " runTimeDisplay " "
+                    } else {
+                        enddescription := "> ### Biome Ended - " prevBiome " "
+                    }
+
+                    endJson := "{"
+                    . """embeds"": ["
+                    . "  {"
+                    . "    ""title"": ""<t:" endwebhookUnix ":F> (<t:" endwebhookUnix ":R>)"","
+                    . "    ""description"": """ enddescription ""","
+                    . "    ""color"": " endColor ","
+                    . "    ""footer"": {""text"": ""Aery's fishSol V2-2"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
+                    . "    ""timestamp"": """ endTimestamp """"
+                    . "  }"
+                    . "],"
+                    . """content"": """""
+                    . "}"
+
+                    endHttp := ComObjCreate("WinHttp.WinHttpRequest.5.1")
+                    endHttp.Open("POST", webhookURL, false)
+                    endHttp.SetRequestHeader("Content-Type", "application/json")
+                    try endHttp.Send(endJson)
+                }
+
+                if ((biome != "" || biome = "GLITCHED" || biome = "DREAMSPACE" || biome = "CYBERSPACE" || biome = "SINGULARITY") && biome != "NORMAL") {
+                    if (biomeData.HasKey(biome)) {
+                        biomeColor    := biomeData[biome].color
+                        thumbnail_url := biomeData[biome].thumbnail
+                    }
+
+                    startwebhookTime := A_NowUTC
+                    startTimestamp := SubStr(startwebhookTime,1,4) "-" SubStr(startwebhookTime,5,2) "-" SubStr(startwebhookTime,7,2) "T" SubStr(startwebhookTime,9,2) ":" SubStr(startwebhookTime,11,2) ":" SubStr(startwebhookTime,13,2) ".000Z"
+                    startwebhookUnix := A_NowUTC
+                    EnvSub, startwebhookUnix, 19700101000000, Seconds
+
+                    if (biome = "GLITCHED" || biome = "DREAMSPACE" || biome = "CYBERSPACE") {
+                        content := "@everyone"
+                    } else {
+                        content := ""
+                    }
+
+                    if (displayRuntime) {
+                        description := "> ## Biome Started - " biome "\n> ### [Join Server](" privateServerLink ")\n> " runTimeDisplay "  "
+                    } else {
+                        description := "> ## Biome Started - " biome "\n> ### [Join Server](" privateServerLink ")  "
+                    }
+
+                    json := "{"
+                    . """embeds"": ["
+                    . "  {"
+                    . "    ""title"": ""<t:" startwebhookUnix ":F> (<t:" startwebhookUnix ":R>)"","
+                    . "    ""description"": """ description ""","
+                    . "    ""color"": " biomeColor ","
+                    . "    ""thumbnail"": {""url"": """ thumbnail_url """},"
+                    . "    ""footer"": {""text"": ""Aery's fishSol V2-2"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
+                    . "    ""timestamp"": """ startTimestamp """"
+                    . "  }"
+                    . "],"
+                    . """content"": """ content """"
+                    . "}"
+
+                    http := ComObjCreate("WinHttp.WinHttpRequest.5.1")
+                    http.Open("POST", webhookURL, false)
+                    http.SetRequestHeader("Content-Type", "application/json")
+                    try http.Send(json)
+                }
+            }
+
+            if (biome = "CYBERSPACE" && toggle && autoWarp && (prevBiome != "CYBERSPACE" || prevBiome = "")) {
+                pendingSkips := true
+            }
+
+            if ((toggle) && (detectGlobal || detectTrans) && (prevBiome = "GLITCHED" || prevBiome = "DREAMSPACE" || prevBiome = "CYBERSPACE") && (biome != prevBiome)) {
+                ClipBiome()
+            }
+
+            prevBiome := biome
+            cancelRareBiomeWebhook := false
+        }
+    }
+
+    if (toggle && disconnected && autoRejoin) {
+        disconnected := false
+        SendWebhook("Disconnect detected through logs...", 0)
+        toggle := false
+        SetTimer, DoMouseMove, Off
+        SetTimer, UpdateGUI, Off
+        Send, {w up}
+        Send, {a up}
+        Send, {s up}
+        Send, {d up}
+        Send, {space up}
+        Send, {e up}
+        Send, {esc up}
+        Send, {r up}
+        sleep, 300
+        RunRejoin()
+    }
 return
 
 
@@ -3267,15 +3159,15 @@ global manualResponse, auraName
 
     manualResponse := true
 
-        if ((detectGlobal || detectTrans) && auraDetection) {
-            SetTimer, ClipMethod, Off
-            SetTimer, AuraBiomeDetect, Off
+    if ((detectGlobal || detectTrans) && auraDetection) {
+        SetTimer, ClipMethod, Off
+        SetTimer, AuraBiomeDetect, Off
         if (clipWebhook && IsGlobalAura(auraName) && decideAuraClip) {
-                try SendWebhook(auraName " Clip Canceled.",  14495300)
+            try SendWebhook(auraName " Clip Canceled.",  14495300)
         }
-        ToolTip, Detection Restarting in 2 Seconds..., 870, 10
+        ToolTip, % "Detection Restarting in 2 Seconds...", % Sx(870), % Sy(10)
         sleep, 1000
-        ToolTip, Detection Restarting in 1 Seconds..., 870, 10
+        ToolTip, % "Detection Restarting in 1 Seconds...", % Sx(870), % Sy(10)
         sleep, 1000
         ToolTip
         SetTimer, AuraBiomeDetect, 1000
@@ -3286,28 +3178,12 @@ F6::
     RunRejoin2()
 return
 
-F7::
-    RunRejoin()
-return
-
 DoMouseMove:
 if (toggle) {
-    global pathingMode
-    global privateServerLink
-    global globalFailsafeTimer
-    global azertyPathing
-    global autoUnequip
-    global strangeController
-    global biomeRandomizer
-    global strangeControllerTime
-    global biomeRandomizerTime
-    global strangeControllerInterval
-    global biomeRandomizerInterval
-    global strangeControllerLastRun
-    global biomeRandomizerLastRun
-    global startTick
-    global failsafeWebhook
-    global pathingWebhook
+    global pathingMode, privateServerLink, globalFailsafeTimer, azertyPathing, autoUnequip
+    global strangeController, biomeRandomizer, strangeControllerTime, biomeRandomizerTime
+    global strangeControllerInterval, biomeRandomizerInterval, strangeControllerLastRun, biomeRandomizerLastRun
+    global startTick, failsafeWebhook, pathingWebhook, res
     loopCount := 0
     keyW := azertyPathing ? "z" : "w"
     keyA := azertyPathing ? "q" : "a"
@@ -3330,13 +3206,13 @@ if (toggle) {
         if (pendingUnequip = true) {
             sleep, 1000
             if (useSpecialAura && autoUnequip) {
-            DoUseSpecialAura()
+                DoUseSpecialAura()
             } else if (autoUnequip && !useSpecialAura) {
                 DoAutoUnequip()
             }
             pendingUnequip := false
         }
-        ; SC Toggle
+
         if (strangeController) {
             elapsed := A_TickCount - startTick
             if (strangeControllerLastRun = 0 && elapsed >= strangeControllerTime) {
@@ -3348,7 +3224,6 @@ if (toggle) {
             }
         }
 
-        ; BR Toggle
         if (biomeRandomizer) {
             elapsed := A_TickCount - startTick
             if (biomeRandomizerLastRun = 0 && elapsed >= biomeRandomizerTime) {
@@ -3360,7 +3235,6 @@ if (toggle) {
             }
         }
 
-        ; Biome Selector Toggle
         if (biomeSelector) {
             elapsed := A_TickCount - startTick
             if (biomeSelectorLastRun = 0 && elapsed >= biomeSelectorTime) {
@@ -3371,52 +3245,46 @@ if (toggle) {
                 biomeSelectorLastRun := elapsed
             }
         }
-        PixelGetColor, deletebutton, 1106, 919, RGB
+
+        deletebutton := PixelAt(1106, 919)
         if (deletebutton = 0xFF5A5D && !sentstoragefull) {
             try SendWebhookForcePing("Max Storage Detected", 0)
             sentstoragefull := true
         }
-    
 
-    loopCount++
-    if (loopCount > maxLoopCount) {
+        loopCount++
+        if (loopCount > maxLoopCount) {
             Send, {Esc}
             Sleep, 650
             Send, R
             Sleep, 650
             Send, {Enter}
             sleep 3000
-        if (closeCollectionType = "\ Key/UI Navigation") {
-            sleep, 1000
-            MouseMove, 47, 467, 3
-            sleep 220
-            Click, Left
-            sleep 320
-            Send, {\}
-            sleep, 400
-            Send, {Enter}
-            sleep 320
-            Send, {\}
-            sleep, 350
-            Click, WheelUp 80
-            sleep 500
-            Click, WheelDown 45
-            sleep 300
-        } else if (closeCollectionType = "Click") {
-            sleep, 1000
-            MouseMove, 47, 467, 3
-            sleep 220
-            Click, Left
-            sleep 220
-            MouseMove, 382, 126, 3
-            sleep 220
-            Click, Left
-            sleep 220
-            Click, WheelUp 80
-            sleep 500
-            Click, WheelDown 45
-            sleep 300
-        }
+            if (closeCollectionType = "\ Key/UI Navigation") {
+                sleep, 1000
+                ClickAt(47, 467, "Left", 3)
+                sleep 320
+                Send, {\}
+                sleep, 400
+                Send, {Enter}
+                sleep 320
+                Send, {\}
+                sleep, 350
+                Click, WheelUp 80
+                sleep 500
+                Click, WheelDown 45
+                sleep 300
+            } else if (closeCollectionType = "Click") {
+                sleep, 1000
+                ClickAt(47, 467, "Left", 3)
+                sleep 220
+                ClickAt(382, 126, "Left", 3)
+                sleep 220
+                Click, WheelUp 80
+                sleep 500
+                Click, WheelDown 45
+                sleep 300
+            }
 
             ; VIP Pathing
             Send, {%keyW% Down}
@@ -3451,17 +3319,12 @@ if (toggle) {
             Send {%keyW% Up}
             sleep 300
             Loop 3 {
-            PixelSearch, px, py, 920, 658, 999, 679, 0x7bff8e, 3, Fast RGB
-            if (ErrorLevel != 1) {
-                MouseMove, 960, 670, 3
-                sleep 200
-                MouseClick, Left
-                sleep 200
-                MouseMove, 1417, 395, 3
-                sleep 200
-                MouseClick, Left
-                sleep 200
-            } else {
+                if (PixelFind(px, py, 920, 658, 999, 679, 0x7bff8e, 3)) {
+                    ClickAt(960, 670, "Left", 3)
+                    sleep 200
+                    ClickAt(1417, 395, "Left", 3)
+                    sleep 200
+                } else {
                     break
                 }
             }
@@ -3469,37 +3332,25 @@ if (toggle) {
             sleep 300
             Send {e Up}
             sleep 300
-            MouseMove, 956, 803, 3
+            ClickAt(956, 803, "Left", 3)
             sleep 50
-            MouseClick, Left
-            sleep 50
-            MouseClick, Left
+            Click, Left
             sleep 200
-            MouseMove, 956, 938, 3
-            sleep 200
-            MouseClick, Left
+            ClickAt(956, 938, "Left", 3)
             sleep 800
             loopCount := 0
 
-        while (loopCount < fishingLoopCount) {
-            MouseMove, 828, 404, 3
-            sleep 200
-            MouseClick, Left
-            sleep 200
-            MouseMove, 680, 804, 3
-            sleep 200
-            MouseClick, Left
-            sleep 300
-            MouseMove, 801, 626, 3
-            sleep 200
-            MouseClick, Left
-            sleep 1000
-            loopCount++
-        }
+            while (loopCount < fishingLoopCount) {
+                ClickAt(828, 404, "Left", 3)
+                sleep 200
+                ClickAt(680, 804, "Left", 3)
+                sleep 300
+                ClickAt(801, 626, "Left", 3)
+                sleep 1000
+                loopCount++
+            }
 
-            MouseMove, 1458, 266, 3
-            sleep 200
-            MouseClick, Left
+            ClickAt(1458, 266, "Left", 3)
             sleep 200
             Send, {%keyA% Down}
             sleep 1200
@@ -3515,173 +3366,155 @@ if (toggle) {
             loopCount := 0
         }
 
-        MouseMove, 862, 843, 3
-        Sleep 300
-        MouseClick, Left
+        ClickAt(862, 843, "Left", 3)
         sleep 300
         barColor := 0
         otherBarColor := 0
 
-        ; Check for white pixel
         startWhitePixelSearch := A_TickCount
         if (globalFailsafeTimer = 0) {
-        globalFailsafeTimer := A_TickCount
+            globalFailsafeTimer := A_TickCount
         }
         fishingFailsafeRan := false
         failsafeTime := 0
         Loop {
-        PixelGetColor, color, 1176, 836, RGB
-        if (color = 0xFFFFFF) {
-        MouseMove, 950, 880, 3
-        ; Get randomized bar color
-        Sleep 50
-        PixelGetColor, barColor, 955, 767, RGB
-        SetTimer, DoMouseMove, Off
-        globalFailsafeTimer := 0
-        break
+            color := PixelAt(1176, 836)
+            if (color = 0xFFFFFF) {
+                MoveTo(950, 880, 3)
+                Sleep 50
+                barColor := PixelAt(955, 767)
+                SetTimer, DoMouseMove, Off
+                globalFailsafeTimer := 0
+                break
+            }
+
+            if (A_TickCount - startWhitePixelSearch > (fishingFailsafeTime * 1000) && !fishingFailsafeRan) {
+                ClickAt(1350, 941, "Left", 3)
+                sleep 300
+                ClickAt(1167, 476, "Left", 3)
+                sleep 300
+                ClickAt(1113, 342, "Left", 3)
+                sleep 300
+                ClickAt(851, 832, "Left", 3)
+                fishingFailsafeRan := true
+                failsafeTime := A_TickCount
+                if (failsafeMessage && failsafeMessagePing) {
+                    try SendWebhookForcePing("Fishing Failsafe Activated", 14495300)
+                } else if (failsafeMessage && !failsafeMessagePing) {
+                    try SendWebhook("Fishing Failsafe Activated", 14495300)
+                }
+            }
+
+            restartDelayMs := (Max(1, restartMacroFailsafeTime) * 60 - fishingFailsafeTime) * 1000
+            if (restartMacroFailsafe && failsafeTime > 0 && A_TickCount - failsafeTime > restartDelayMs) {
+                if (restartMacroFailsafePing) {
+                    try SendWebhookForcePing("Restart Macro Failsafe Activated - Restarting Macro...", 0)
+                } else {
+                    try SendWebhook("Restart Macro Failsafe Activated - Restarting Macro...", 0)
+                }
+
+                toggle := false
+                SetTimer, DoMouseMove, Off
+                SetTimer, UpdateGUI, Off
+                Send, {w up}
+                Send, {a up}
+                Send, {s up}
+                Send, {d up}
+                Send, {space up}
+                Send, {e up}
+                Send, {esc up}
+                Send, {r up}
+                sleep, 300
+                Send, {Esc}
+                Sleep, 650
+                Send, R
+                Sleep, 650
+                Send, {Enter}
+                sleep 5000
+                if (closeCollectionType = "\ Key/UI Navigation") {
+                    sleep, 1000
+                    ClickAt(47, 467, "Left", 3)
+                    sleep 320
+                    Send, {\}
+                    sleep, 400
+                    Send, {Enter}
+                    sleep 320
+                    Send, {\}
+                    sleep, 350
+                    Click, WheelUp 80
+                    sleep 500
+                    Click, WheelDown 45
+                    sleep 300
+                } else if (closeCollectionType = "Click") {
+                    sleep, 1000
+                    ClickAt(47, 467, "Left", 3)
+                    sleep 220
+                    ClickAt(382, 126, "Left", 3)
+                    sleep 220
+                    Click, WheelUp 80
+                    sleep 500
+                    Click, WheelDown 45
+                    sleep 300
+                }
+                FishingSpotSelling()
+                return
+            }
+
+            if (!toggle) {
+                Return
+            }
         }
 
-        ; Fishing Failsafe
-        if (A_TickCount - startWhitePixelSearch > (fishingFailsafeTime * 1000) && !fishingFailsafeRan) {
-        MouseMove, 1350, 941, 3
-        sleep 300
-        MouseClick, Left
-        sleep 300
-        MouseMove, 1167, 476, 3
-        sleep 300
-        MouseClick, Left
-        sleep 300
-        MouseMove, 1113, 342, 3
-        sleep 300
-        MouseClick, left
-        sleep 300
-        MouseMove, 851, 832, 3
-        sleep 300
-        MouseClick, Left
-        fishingFailsafeRan := true
-        failsafeTime := A_TickCount
-        if (failsafeMessage && failsafeMessagePing) {
-            try SendWebhookForcePing("Fishing Failsafe Activated", 14495300)
-        } else if (failsafeMessage && !failsafeMessagePing) {
-            try SendWebhook("Fishing Failsafe Activated", 14495300)
-        }
-        }
-
-        restartDelayMs := (Max(1, restartMacroFailsafeTime) * 60 - fishingFailsafeTime) * 1000
-        if (restartMacroFailsafe && failsafeTime > 0 && A_TickCount - failsafeTime > restartDelayMs) {
-        if (restartMacroFailsafePing) {
-            try SendWebhookForcePing("Restart Macro Failsafe Activated - Restarting Macro...", 0)
-        } else {
-            try SendWebhook("Restart Macro Failsafe Activated - Restarting Macro...", 0)
-        }
-
-        toggle := false
-        SetTimer, DoMouseMove, Off
-        SetTimer, UpdateGUI, Off
-        Send, {w up}
-        Send, {a up}
-        Send, {s up}
-        Send, {d up}
-        Send, {space up}
-        Send, {e up}
-        Send, {esc up}
-        Send, {r up}
-        sleep, 300
-        Send, {Esc}
-        Sleep, 650
-        Send, R
-        Sleep, 650
-        Send, {Enter}
-        sleep 5000
-        if (closeCollectionType = "\ Key/UI Navigation") {
-            sleep, 1000
-            MouseMove, 47, 467, 3
-            sleep 220
-            Click, Left
-            sleep 320
-            Send, {\}
-            sleep, 400
-            Send, {Enter}
-            sleep 320
-            Send, {\}
-            sleep, 350
-            Click, WheelUp 80
-            sleep 500
-            Click, WheelDown 45
-            sleep 300
-        } else if (closeCollectionType = "Click") {
-            sleep, 1000
-            MouseMove, 47, 467, 3
-            sleep 220
-            Click, Left
-            sleep 220
-            MouseMove, 382, 126, 3
-            sleep 220
-            Click, Left
-            sleep 220
-            Click, WheelUp 80
-            sleep 500
-            Click, WheelDown 45
-            sleep 300
-        }
-        FishingSpotSelling()
-        return
-        }
-
-        if (!toggle) {
-        Return
-        }
-        }
-
-
-        ; PixelSearch loop
         startTime := A_TickCount
-        Loop {
-        if (!toggle)
-        break
-        if (A_TickCount - startTime > 9000)
-        break
+        scanLeft := Sx(757)
+        scanRight := Sx(1161)
+        scanY := Sy(767)
+        scanYTop := Sy(762)
+        scanYBot := Sy(782)
+        scaledThreshold := Round(advancedFishingThreshold * GetScaleX())
 
-        ; Advanced detection
-        if (advancedFishingDetection) {
-            ErrorLevel := 0
-            PixelSearch, leftX, leftY, 757, 767, 1161, 767, barColor, 5, Fast RGB
-            if (ErrorLevel = 0) {
-                rightX := leftX
-                Loop {
-                    testX := rightX + 1
-                    if (testX > 1161)
-                        break
-                    PixelGetColor, testColor, %testX%, 767, RGB
-                    if (Abs((testColor & 0xFF) - (barColor & 0xFF)) <= 10 && Abs(((testColor >> 8) & 0xFF) - ((barColor >> 8) & 0xFF)) <= 10 && Abs(((testColor >> 16) & 0xFF) - ((barColor >> 16) & 0xFF)) <= 10) {
-                        rightX := testX
-                    } else {
-                        break
+        Loop {
+            if (!toggle)
+                break
+            if (A_TickCount - startTime > 9000)
+                break
+
+            if (advancedFishingDetection) {
+                ErrorLevel := 0
+                PixelSearch, leftX, leftY, %scanLeft%, %scanY%, %scanRight%, %scanY%, %barColor%, 5, Fast RGB
+                if (ErrorLevel = 0) {
+                    rightX := leftX
+                    Loop {
+                        testX := rightX + 1
+                        if (testX > scanRight)
+                            break
+                        PixelGetColor, testColor, %testX%, %scanY%, RGB
+                        if (Abs((testColor & 0xFF) - (barColor & 0xFF)) <= 10 && Abs(((testColor >> 8) & 0xFF) - ((barColor >> 8) & 0xFF)) <= 10 && Abs(((testColor >> 16) & 0xFF) - ((barColor >> 16) & 0xFF)) <= 10) {
+                            rightX := testX
+                        } else {
+                            break
+                        }
                     }
-                }
-                barWidth := rightX - leftX
-                if (barWidth < advancedFishingThreshold) {
+                    barWidth := rightX - leftX
+                    if (barWidth < scaledThreshold) {
+                        MouseClick, left
+                        sleep 25
+                    }
+                } else {
                     MouseClick, left
-                    sleep 25
                 }
+                sleep 10
             } else {
-                MouseClick, left
+                ErrorLevel := 0
+                PixelSearch, FoundX, FoundY, %scanLeft%, %scanYTop%, %scanRight%, %scanYBot%, %barColor%, 5, Fast RGB
+                if (ErrorLevel = 0) {
+                } else {
+                    MouseClick, left
+                }
             }
-            sleep 10
-        } else {
-            ; Normal detection
-            ErrorLevel := 0
-            PixelSearch, FoundX, FoundY, 757, 762, 1161, 782, barColor, 5, Fast RGB
-            if (ErrorLevel = 0) {
-            } else {
-                MouseClick, left
-            }
-        }
         }
         sleep 300
-        MouseMove, 1113, 342, 3
-        Sleep 700
-        MouseClick, Left
+        ClickAt(1113, 342, "Left", 3)
         sleep 300
         firstfishclick := false
         infiniteclickfailsafe := 0
@@ -3689,9 +3522,7 @@ if (toggle) {
 
         fixinfiniteclick:
         sleep 300
-        MouseMove, 1113, 342, 3
-        Sleep 700
-        MouseClick, Left
+        ClickAt(1113, 342, "Left", 3)
         sleep 300
         firstfishclick := false
         infiniteclickfailsafe := 0
@@ -3701,9 +3532,12 @@ if (toggle) {
 return
 
 StartScript:
-    res := "1080p"
+    Gui, Submit, nohide
+    if (ResSelector = "1080p" || ResSelector = "1440p") {
+        res := ResSelector
+        IniWrite, %res%, %fishSolSettingsFilePath%, Macro, resolutionMode
+    }
     if (!toggle && offsides != true) {
-        Gui, Submit, nohide
         if (MaxLoopInput > 0) {
             maxLoopCount := MaxLoopInput
         }
@@ -3757,12 +3591,16 @@ return
 
 StartAutoCraft:
     Gui, Submit, NoHide
+    if (ResSelector = "1080p" || ResSelector = "1440p") {
+        res := ResSelector
+        IniWrite, %res%, %fishSolSettingsFilePath%, Macro, resolutionMode
+    }
 
     if (autocrafting || toggle)
         return
 
     if (selectedItem = "") {
-        ToolTip, Please Select Item To Craft!, 900, 10
+        ToolTip, % "Please Select Item To Craft!", % Sx(900), % Sy(10)
         Sleep, 2500
         ToolTip
         return
@@ -3772,15 +3610,15 @@ StartAutoCraft:
     autocrafting := true
     WinActivate, ahk_exe RobloxPlayerBeta.exe
 
-    ToolTip, Crafting will start in 5 seconds..., 900, 10
+    ToolTip, % "Crafting will start in 5 seconds...", % Sx(900), % Sy(10)
     Sleep, 1000
-    ToolTip, Crafting will start in 4 seconds..., 900, 10
+    ToolTip, % "Crafting will start in 4 seconds...", % Sx(900), % Sy(10)
     Sleep, 1000
-    ToolTip, Crafting will start in 3 seconds..., 900, 10
+    ToolTip, % "Crafting will start in 3 seconds...", % Sx(900), % Sy(10)
     Sleep, 1000
-    ToolTip, Crafting will start in 2 seconds..., 900, 10
+    ToolTip, % "Crafting will start in 2 seconds...", % Sx(900), % Sy(10)
     Sleep, 1000
-    ToolTip, Crafting will start in 1 second..., 900, 10
+    ToolTip, % "Crafting will start in 1 second...", % Sx(900), % Sy(10)
     Sleep, 1000
     ToolTip
     if (activationMessage) {
@@ -3856,38 +3694,24 @@ ResetBonkFunc:
 Return
 
 LazyCheckItemDescription(senstivity, list*) {
-    global res
     SetBatchLines, -1
-    switch res
-    {
-        case "1080p":
-            CheckItemDescription1080p(senstivity, list)
-    }
+    return CheckItemDescription(senstivity, list*)
 }
 
-CheckItemDescription1080p(senstivity, list*) {
-    global _
+CheckItemDescription(senstivity, list*) {
     SetBatchLines, -1
     for c, list_color in list
     {
-        ErrorLevel := 0
-        PixelSearch, x, y, 490, 610, 625, 700, %list_color%, %senstivity%, Fast RGB
-        if ErrorLevel = 0
+        if (PixelFind(fx, fy, 490, 610, 625, 700, list_color, senstivity))
             Continue
 
-        ErrorLevel := 0
-        PixelSearch, x, y, 625, 610, 760, 700, %list_color%, %senstivity%, Fast RGB
-        if ErrorLevel = 0
+        if (PixelFind(fx, fy, 625, 610, 760, 700, list_color, senstivity))
             Continue
 
-        ErrorLevel := 0
-        PixelSearch, x, y, 490, 700, 625, 790, %list_color%, %senstivity%, Fast RGB
-        if ErrorLevel = 0
+        if (PixelFind(fx, fy, 490, 700, 625, 790, list_color, senstivity))
             Continue
 
-        ErrorLevel := 0
-        PixelSearch, x, y, 625, 700, 760, 790, %list_color%, %senstivity%, Fast RGB
-        if ErrorLevel != 0
+        if (!PixelFind(fx, fy, 625, 700, 760, 790, list_color, senstivity))
             return false
     }
     return true
