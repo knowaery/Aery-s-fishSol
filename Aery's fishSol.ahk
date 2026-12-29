@@ -13,21 +13,125 @@ if (FileExist(iconFilePath)) {
     Menu, Tray, Icon, %iconFilePath%
 }
 
-IniRead, AuraListOrderRaw, %fishSolAuraFilePath%, AuraListOrder, Order
-IniRead, AuraListTransOrderRaw, %fishSolAuraFilePath%, AuraListTransOrder, Order
-AuraListOrder := StrSplit(AuraListOrderRaw, ",")
-AuraListTransOrder := StrSplit(AuraListTransOrderRaw, ",")
+AuraListOrder := []
+AuraListTransOrder := []
+AuraListEventGlobalOrder := []
+AuraListEventTransOrder := []
 AuraList := {}
-for i, aura in AuraListOrder
-AuraList[aura] := 1
-
-EnabledAuras := {}
-for i, aura in AuraListOrder
-EnabledAuras[aura] := 1
-
 AuraListTrans := {}
-for i, aura in AuraListTransOrder
-    AuraListTrans[aura] := 1
+AuraListEventGlobal := {}
+AuraListEventTrans := {}
+EnabledAuras := {}
+auraLastUpdated := ""
+
+LoadAuraLists(resetEnabled := false) {
+    global fishSolAuraFilePath, fishSolSettingsFilePath
+    global AuraListOrder, AuraListTransOrder, AuraListEventGlobalOrder, AuraListEventTransOrder
+    global AuraList, AuraListTrans, AuraListEventGlobal, AuraListEventTrans, EnabledAuras, auraLastUpdated
+
+    auraLastUpdated := ""
+    if (FileExist(fishSolAuraFilePath)) {
+        Loop, Read, %fishSolAuraFilePath%
+        {
+            line := Trim(A_LoopReadLine)
+            if (line = "")
+                continue
+            if (SubStr(line, 1, 1) = "[")
+                break
+            if InStr(line, "Last Updated:") {
+                auraLastUpdated := line
+                break
+            }
+        }
+    }
+
+    IniRead, AuraListOrderRaw, %fishSolAuraFilePath%, AuraListOrder, Order, %A_Space%
+    IniRead, AuraListTransOrderRaw, %fishSolAuraFilePath%, AuraListTransOrder, Order, %A_Space%
+    IniRead, AuraListEventGlobalOrderRaw, %fishSolAuraFilePath%, AuraListEventGlobalOrder, Order, %A_Space%
+    IniRead, AuraListEventTransOrderRaw, %fishSolAuraFilePath%, AuraListEventTransOrder, Order, %A_Space%
+
+    AuraListOrder := ParseCsvOrder(AuraListOrderRaw)
+    AuraListTransOrder := ParseCsvOrder(AuraListTransOrderRaw)
+    AuraListEventGlobalOrder := ParseCsvOrder(AuraListEventGlobalOrderRaw)
+    AuraListEventTransOrder := ParseCsvOrder(AuraListEventTransOrderRaw)
+
+    AuraList := {}
+    for i, aura in AuraListOrder
+        AuraList[aura] := 1
+
+    AuraListTrans := {}
+    for i, aura in AuraListTransOrder
+        AuraListTrans[aura] := 1
+
+    AuraListEventGlobal := {}
+    for i, aura in AuraListEventGlobalOrder
+        AuraListEventGlobal[aura] := 1
+
+    AuraListEventTrans := {}
+    for i, aura in AuraListEventTransOrder
+        AuraListEventTrans[aura] := 1
+
+    if (resetEnabled)
+        EnabledAuras := {}
+
+    for i, aura in AuraListOrder {
+        if (resetEnabled) {
+            EnabledAuras[aura] := 1
+        } else if (FileExist(fishSolSettingsFilePath)) {
+            IniRead, savedVal, %fishSolSettingsFilePath%, EnabledAuras, %aura%, 1
+            EnabledAuras[aura] := savedVal
+        } else {
+            EnabledAuras[aura] := 1
+        }
+    }
+
+    for i, aura in AuraListTransOrder {
+        if (resetEnabled) {
+            EnabledAuras[aura] := 1
+        } else if (FileExist(fishSolSettingsFilePath)) {
+            IniRead, savedVal, %fishSolSettingsFilePath%, EnabledAuras, %aura%, 1
+            EnabledAuras[aura] := savedVal
+        } else {
+            EnabledAuras[aura] := 1
+        }
+    }
+
+    for i, aura in AuraListEventGlobalOrder {
+        if (resetEnabled) {
+            EnabledAuras[aura] := 1
+        } else if (FileExist(fishSolSettingsFilePath)) {
+            IniRead, savedVal, %fishSolSettingsFilePath%, EnabledAuras, %aura%, 1
+            EnabledAuras[aura] := savedVal
+        } else {
+            EnabledAuras[aura] := 1
+        }
+    }
+
+    for i, aura in AuraListEventTransOrder {
+        if (resetEnabled) {
+            EnabledAuras[aura] := 1
+        } else if (FileExist(fishSolSettingsFilePath)) {
+            IniRead, savedVal, %fishSolSettingsFilePath%, EnabledAuras, %aura%, 1
+            EnabledAuras[aura] := savedVal
+        } else {
+            EnabledAuras[aura] := 1
+        }
+    }
+}
+
+ParseCsvOrder(rawStr) {
+    arr := []
+    if (rawStr = "" || rawStr = "ERROR")
+        return arr
+    for idx, item in StrSplit(rawStr, ",") {
+        trimmed := Trim(item)
+        if (trimmed != "")
+            arr.Push(trimmed)
+    }
+    return arr
+}
+
+LoadAuraLists(false)
 
 if (biomeData = "") {
     biomeData := {}
@@ -57,18 +161,19 @@ if (biomeData = "") {
 
 if (auraData = "") {
     auraData := {}
-    auraData["Pixelation"]    := {color: 3348986,  msg: "**[1 in 1,073,741,824!]** \n**Aura detected: **"}
-    auraData["Luminosity"]    := {color: 11393254, msg: "**[1 in 1,200,000,000!]** \n**Aura detected: **"}
-    auraData["LEVIATHAN"]     := {color: 5600,     msg: "****[1 in 1,730,000,000 from Rainy!]** \n**Aura detected: **"}
-    auraData["ASTRAIOS"]      := {color: 3920232,  msg: "**[1 in 1,750,000,000 from Singularity!]** \n**Aura detected: **"}
-    auraData["BREAKTHROUGH"]  := {color: 3289154,  msg: "**[1 in 1,999,999,999!]** \n**Aura detected: **"}
-    auraData["Dream Catcher"] := {color: 12476663, msg: "**[1 in 2,222,222,222 from Nighttime!]**  \n**Aura detected: **"}
-    auraData["EQUINOX"]       := {color: 16777215, msg: "**[1 in 2,500,000,000!]** \n**Aura detected: **"}
-    auraData["HELLBORN"]      := {color: 10373176, msg: "**[1 in 2,644,600,640]** \n**Aura detected: **"}
-    auraData["TREE HOUSE"]    := {color: 671781,   msg: "**[3,800,000,000]** \n**Aura detected: **"}
-    auraData["meta"]          := {color: 736657,   msg: "**[1 in 10,000 from Cyberspace!]** \n**Aura detected: **"}
-    auraData["illusionary"]   := {color: 736657,   msg: "**THE PERFECT PUPPET**\n**[1 in 10,000,000 from Cyberspace!]** \n**Aura detected: **"}
-    auraData["MONARCH"]       := {color: 4330383, msg: "**[1 in 3,000,000,000 from Corruption!]**\n **Aura detected: **", monarch: true}
+    auraData["NYCTOPHOBIA"]   := {color: 0,        msg: "**[1 in 1,011,111,010 from Limbo!]** \n**Aura detected:  "}
+    auraData["Pixelation"]    := {color: 3348986,  msg: "**[1 in 1,073,741,824!]** \n**Aura detected: "}
+    auraData["Luminosity"]    := {color: 11393254, msg: "**[1 in 1,200,000,000!]** \n**Aura detected: "}
+    auraData["LEVIATHAN"]     := {color: 5600,     msg: "****[1 in 1,730,000,000 from Rainy!]** \n**Aura detected: "}
+    auraData["ASTRAIOS"]      := {color: 3920232,  msg: "**[1 in 1,750,000,000 from Singularity!]** \n**Aura detected: "}
+    auraData["BREAKTHROUGH"]  := {color: 3289154,  msg: "**[1 in 1,999,999,999!]** \n**Aura detected: "}
+    auraData["Dream Catcher"] := {color: 12476663, msg: "**[1 in 2,222,222,222 from Nighttime!]**  \n**Aura detected: "}
+    auraData["EQUINOX"]       := {color: 16777215, msg: "**[1 in 2,500,000,000!]** \n**Aura detected: "}
+    auraData["HELLBORN"]      := {color: 10373176, msg: "**[1 in 2,644,600,640]** \n**Aura detected: "}
+    auraData["TREE HOUSE"]    := {color: 671781,   msg: "**[3,800,000,000]** \n**Aura detected: "}
+    auraData["meta"]          := {color: 736657,   msg: "**[1 in 10,000 from Cyberspace!]** \n**Aura detected: "}
+    auraData["illusionary"]   := {color: 736657,   msg: "**THE PERFECT PUPPET**\n**[1 in 10,000,000 from Cyberspace!]** \n**Aura detected: "}
+    auraData["MONARCH"]       := {color: 4330383, msg: "**[1 in 3,000,000,000 from Corruption!]**\n **Aura detected: ", monarch: true}
 }
 
 ROBLOX_LOGS := LocalAppData "\Roblox\logs\*.log"
@@ -111,12 +216,10 @@ restartMacroFailsafe := false
 restartMacroFailsafeTriggers := 0
 triggerDelayGlobal := 10000
 triggerDelayTrans := 20000
-restartWindowStart := 0
-restartWindowLength := 1200000
 restartMacroFailsafeTime := 5
 autoRejoin := false
-autoRejoinTime := 3
-autoRejoinInterval := 20
+disconnected := false
+lastDisconnectLine := ""
 
 ; Auras
 prevState := "None"
@@ -126,6 +229,7 @@ detectTrans := false
 autoUnequip := false
 auraFilter := false
 decideAuraClip := false
+unequipAura := "Common"
 
 ; Webhook stuff
 webhookURL := ""
@@ -145,7 +249,7 @@ selectedItem := "Heavenly Potion"
 useCelestial := false
 useExotic := false
 useBounded := false
-useNothing := false
+useSpecialAura := false
 
 ; Misc
 ClipType := "Nvidia: Alt + F10"
@@ -251,9 +355,9 @@ if (FileExist(fishSolSettingsFilePath)) {
     if (tempRestartMacroFailsafe != "ERROR")
         restartMacroFailsafe := (tempRestartMacroFailsafe = "true" || tempRestartMacroFailsafe = "1")
 
-    IniRead, tempUseNothing, %fishSolSettingsFilePath%, Macro, useNothing
-    if (tempUseNothing != "ERROR")
-        useNothing := (tempUseNothing = "true" || tempUseNothing = "1")
+    IniRead, tempUseSpecialAura, %fishSolSettingsFilePath%, Macro, useSpecialAura
+    if (tempUseSpecialAura != "ERROR")
+        useSpecialAura := (tempUseSpecialAura = "true" || tempUseSpecialAura = "1")
 
     IniRead, tempAutoWarp, %fishSolSettingsFilePath%, Macro, autoWarp
     if (tempAutoWarp != "ERROR")
@@ -319,13 +423,11 @@ if (FileExist(fishSolSettingsFilePath)) {
     if (tempAutoRejoin != "ERROR")
         autoRejoin := (tempAutoRejoin = "true" || tempAutoRejoin = "1")
 
-    IniRead, tempAutoRejoinTime, %fishSolSettingsFilePath%, Macro, autoRejoinTime
-    if (tempAutoRejoinTime != "ERROR" && tempAutoRejoinTime > 0)
-        autoRejoinTime := tempAutoRejoinTime
-
-    IniRead, tempAutoRejoinInterval, %fishSolSettingsFilePath%, Macro, autoRejoinInterval
-    if (tempAutoRejoinInterval != "ERROR" && tempAutoRejoinInterval > 0)
-        autoRejoinInterval := tempAutoRejoinInterval
+    IniRead, tempUnequipAura, %fishSolSettingsFilePath%, Macro, unequipAura
+    if (tempUnequipAura != "ERROR")
+    {
+        unequipAura := tempUnequipAura
+    }
 
     for i, aura in AuraListOrder {
         IniRead, savedVal, %fishSolSettingsFilePath%, EnabledAuras, %aura%, 1
@@ -415,19 +517,19 @@ Gui, Color, 0B0F1A
 Gui, Margin, 0, 0
 
 Gui, Font, s17 cWhite Bold, Segoe UI
-Gui, Add, Text, x0 y8 w600 h45 Center BackgroundTrans c0xFFAA00, Aery's fishSol V2
+Gui, Add, Text, x0 y8 w600 h45 Center BackgroundTrans c0xFFAA00, Aery's fishSol V2-1
 Gui, Font, s10 cWhite Normal Bold
 
-tabNames := ["Main", "Misc"]
+tabNames := ["Main", "Misc", "Links", "Auras"]
 if (ifReplayPlugin)
     tabNames.Push("Replay")
-tabNames.Push("Links", "Credits", "Extra")
+tabNames.Push("Credits", "Extra")
 tabList := ""
 for i, n in tabNames
     tabList .= (i > 1 ? "|" : "") . n
 
 ;tabW := 560 // tabNames.Length()
-tabW := 600 // tabNames.Length()
+tabW := 605 // tabNames.Length()
 Loop % tabNames.Length() {
     n := tabNames[A_Index]
     tx := 0 + (A_Index - 1) * tabW
@@ -523,7 +625,7 @@ Gui, Add, Text, x255 y526 w310 h16 BackgroundTrans, [ Recommended For Lower End 
 
 Gui, Tab, Misc
 
-Gui, Add, Progress, x20 y92 w270 h175 Background131A2B -Theme Disabled
+Gui, Add, Progress, x20 y92 w270 h185 Background131A2B -Theme Disabled
 Gui, Font, s10 cWhite Bold, Segoe UI
 Gui, Add, Text, x35 y104 w125 h20 BackgroundTrans, Auto-Unequip
 Gui, Add, Text, x205 y100 w70 h26 Center +0x200 Background1B2438 gToggleAutoUnequip vAutoUnequipBtn, Toggle
@@ -533,48 +635,50 @@ Gui, Font, s8 c8892A6 Normal, Segoe UI
 Gui, Add, Text, x35 y132 w240 h48 BackgroundTrans, Automatically unequip rolled auras when an aura is equipped. Prevents lag and possible macro issues.
 
 Gui, Font, s9 cWhite Bold, Segoe UI
-Gui, Add, Text, x35 y194 w125 h20 BackgroundTrans, Use "Nothing" Aura
+Gui, Add, Text, x35 y174 w125 h20 BackgroundTrans, Use Specfic Aura
 Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, Text, x205 y190 w70 h26 Center +0x200 Background1B2438 gToggleUseNothing vUseNothingBtn, Toggle
+Gui, Add, Text, x205 y170 w70 h26 Center +0x200 Background1B2438 gToggleUseSpecialAura vUseSpecialAuraBtn, Toggle
 Gui, Font, s10 c0xFF4444 Bold, Segoe UI
-Gui, Add, Text, x165 y194 w35 h20 Right BackgroundTrans vUseNothingStatus, OFF
+Gui, Add, Text, x165 y174 w35 h20 Right BackgroundTrans vUseSpecialAuraStatus, OFF
 Gui, Font, s8 c8892A6 Normal, Segoe UI
-Gui, Add, Text, x35 y220 w240 h40 BackgroundTrans, Equips "Nothing" instead of equipping and unequipping your first aura in your storage.
+Gui, Add, Text, x35 y200 w240 h50 BackgroundTrans vAuraText, Types "%unequipAura%" into your aura storage to equip and unequip rather than using the first aura in your storage.
+Gui, Font, s9 cBlack Bold, Segoe UI
+Gui, Add, Edit, x35 y245 w200 h24 -E0x200 +Border BackgroundWhite vUnequipAuraInput gUpdateUnequipAura, %unequipAura%
 
-Gui, Add, Progress, x20 y275 w270 h255 Background131A2B -Theme Disabled
+Gui, Add, Progress, x20 y285 w270 h255 Background131A2B -Theme Disabled
 Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, Text, x35 y284 w240 h20 BackgroundTrans, Biome Devices
+Gui, Add, Text, x35 y294 w240 h20 BackgroundTrans, Biome Devices
 Gui, Font, s8 c8892A6 Normal, Segoe UI
-Gui, Add, Text, x35 y300 w240 h40 BackgroundTrans, (During Macro) Toggle which biome devices you want the macro to use (Strange Controller, Biome Randomizer, Biome Selector)
-
-Gui, Font, s9 cWhite Bold, Segoe UI
-Gui, Add, Text, x35 y352 w125 h20 BackgroundTrans, Strange Controller
-Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, Text, x205 y348 w70 h26 Center +0x200 Background1B2438 gToggleStrangeController vStrangeControllerBtn, Toggle
-Gui, Font, s10 c0xFF4444 Bold, Segoe UI
-Gui, Add, Text, x165 y352 w35 h20 Right BackgroundTrans vStrangeControllerStatus, OFF
-Gui, Font, s8 c8892A6 Normal, Segoe UI
-Gui, Add, Text, x35 y366 w240 h14 BackgroundTrans, Uses every 21 minutes
+Gui, Add, Text, x35 y310 w240 h40 BackgroundTrans, (During Macro) Toggle which biome devices you want the macro to use (Strange Controller, Biome Randomizer, Biome Selector)
 
 Gui, Font, s9 cWhite Bold, Segoe UI
-Gui, Add, Text, x35 y398 w125 h20 BackgroundTrans, Biome Randomizer
+Gui, Add, Text, x35 y362 w125 h20 BackgroundTrans, Strange Controller
 Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, Text, x205 y394 w70 h26 Center +0x200 Background1B2438 gToggleBiomeRandomizer vBiomeRandomizerBtn, Toggle
+Gui, Add, Text, x205 y358 w70 h26 Center +0x200 Background1B2438 gToggleStrangeController vStrangeControllerBtn, Toggle
 Gui, Font, s10 c0xFF4444 Bold, Segoe UI
-Gui, Add, Text, x165 y398 w35 h20 Right BackgroundTrans vBiomeRandomizerStatus, OFF
+Gui, Add, Text, x165 y362 w35 h20 Right BackgroundTrans vStrangeControllerStatus, OFF
 Gui, Font, s8 c8892A6 Normal, Segoe UI
-Gui, Add, Text, x35 y412 w240 h14 BackgroundTrans, Uses every 36 minutes
+Gui, Add, Text, x35 y376 w240 h14 BackgroundTrans, Uses every 21 minutes
 
 Gui, Font, s9 cWhite Bold, Segoe UI
-Gui, Add, Text, x35 y444 w125 h20 BackgroundTrans, Biome Selector
+Gui, Add, Text, x35 y408 w125 h20 BackgroundTrans, Biome Randomizer
 Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, Text, x205 y440 w70 h26 Center +0x200 Background1B2438 gToggleBiomeSelector vBiomeSelectorBtn, Toggle
+Gui, Add, Text, x205 y404 w70 h26 Center +0x200 Background1B2438 gToggleBiomeRandomizer vBiomeRandomizerBtn, Toggle
 Gui, Font, s10 c0xFF4444 Bold, Segoe UI
-Gui, Add, Text, x165 y444 w35 h20 Right BackgroundTrans vBiomeSelectorStatus, OFF
+Gui, Add, Text, x165 y408 w35 h20 Right BackgroundTrans vBiomeRandomizerStatus, OFF
 Gui, Font, s8 c8892A6 Normal, Segoe UI
-Gui, Add, Text, x35 y458 w240 h14 BackgroundTrans, Uses every 61 minutes.
+Gui, Add, Text, x35 y422 w240 h14 BackgroundTrans, Uses every 36 minutes
+
+Gui, Font, s9 cWhite Bold, Segoe UI
+Gui, Add, Text, x35 y454 w125 h20 BackgroundTrans, Biome Selector
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Text, x205 y450 w70 h26 Center +0x200 Background1B2438 gToggleBiomeSelector vBiomeSelectorBtn, Toggle
+Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+Gui, Add, Text, x165 y454 w35 h20 Right BackgroundTrans vBiomeSelectorStatus, OFF
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x35 y468 w240 h14 BackgroundTrans, Uses every 61 minutes.
 Gui, Font, s10 cBlack Bold, Segoe UI
-Gui, Add, DropDownList, x35 y478 w120 vSelectedBiome gUpdateSelectedBiome, Windy|Snowy|Rainy|Heaven|Hell|Starfall|Corruption|SandStorm|Null
+Gui, Add, DropDownList, x35 y488 w120 vSelectedBiome gUpdateSelectedBiome, Windy|Snowy|Rainy|Heaven|Hell|Starfall|Corruption|SandStorm|Null
 
 Gui, Add, Progress, x310 y92 w270 h135 Background131A2B -Theme Disabled
 Gui, Font, s10 cWhite Bold, Segoe UI
@@ -590,27 +694,39 @@ Gui, Font, s10 cBlack Bold, Segoe UI
 Gui, Add, DropDownList, x410 y190 w155 vSkipPotionType gskipType, Warp Potion|Transcendent Potion
 GuiControl, ChooseString, SkipPotionType, %skipType%
 
-Gui, Add, Progress, x310 y235 w270 h110 Background131A2B -Theme Disabled
-Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, Text, x325 y247 w125 h20 BackgroundTrans, Aura Detection
-Gui, Add, Text, x495 y243 w70 h26 Center +0x200 Background1B2438 gToggleAuraDetection vAuraDetectionBtn, Toggle
-Gui, Font, s10 c0xFF4444 Bold, Segoe UI
-Gui, Add, Text, x455 y247 w35 h20 Right BackgroundTrans vAuraDetectionStatus, OFF
-Gui, Font, s8 c8892A6 Normal, Segoe UI
-Gui, Add, Text, x325 y270 w240 h64 BackgroundTrans, Detects the most recent aura equipped and sends a webhook (requires a Webhook URL).
-Gui, Add, Text, x325 y300 w240 h64 BackgroundTrans, To enable being pinged for equipping a global/transcendent, enable Aura Detection Ping in Webhook Options.
+Gui, Tab, Auras
 
-Gui, Add, Progress, x310 y353 w270 h178 Background131A2B -Theme Disabled
+Gui, Add, Progress, x20 y92 w560 h90 Background131A2B -Theme Disabled
 Gui, Font, s10 cWhite Bold, Segoe UI
-Gui, Add, Text, x325 y365 w125 h20 BackgroundTrans, Aura Filter
-Gui, Add, Text, x495 y361 w70 h26 Center +0x200 Background1B2438 gToggleAuraFilter vAuraFilterBtn, Toggle
+Gui, Add, Text, x35 y104 w415 h20 BackgroundTrans, Aura Detection
+Gui, Add, Text, x495 y100 w70 h26 Center +0x200 Background1B2438 gToggleAuraDetection vAuraDetectionBtn, Toggle
 Gui, Font, s10 c0xFF4444 Bold, Segoe UI
-Gui, Add, Text, x455 y365 w35 h20 Right BackgroundTrans vAuraFilterStatus, OFF
+Gui, Add, Text, x455 y104 w35 h20 Right BackgroundTrans vAuraDetectionStatus, OFF
 Gui, Font, s8 c8892A6 Normal, Segoe UI
-Gui, Add, Text, x325 y393 w240 h50 BackgroundTrans, Enables Aura Filter. With Aura Filter enabled, only the globals that are toggled in the Aura Filter will be sent a webhook/clip for.
-Gui, Add, Text, x325 y448 w240 h28 BackgroundTrans, Transcendents are not affected by the Aura Filter.
+Gui, Add, Text, x35 y132 w530 h40 BackgroundTrans, Detects the most recent aura equipped and sends a webhook (requires a Webhook URL). To enable being pinged for equipping a global/transcendent, enable Aura Detection Ping in Webhook Options.
+
+
+Gui, Add, Progress, x20 y190 w560 h120 Background131A2B -Theme Disabled
+Gui, Font, s10 cWhite Bold, Segoe UI
+Gui, Add, Text, x35 y202 w415 h20 BackgroundTrans, Aura Filter
+Gui, Add, Text, x495 y198 w70 h26 Center +0x200 Background1B2438 gToggleAuraFilter vAuraFilterBtn, Toggle
+Gui, Font, s10 c0xFF4444 Bold, Segoe UI
+Gui, Add, Text, x455 y202 w35 h20 Right BackgroundTrans vAuraFilterStatus, OFF
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x35 y230 w530 h40 BackgroundTrans, Enables Aura Filter. With Aura Filter enabled, only the globals that are toggled in the Aura Filter will be sent a webhook/clip for. Transcendents or Event Auras are not affected by the Aura Filter.
 Gui, Font, s11 cWhite Bold, Segoe UI
-Gui, Add, Text, x325 y491 w240 h32 Center +0x200 Background2A4B8D gOpenAuraFilter, Open Aura Filter
+Gui, Add, Text, x30 y265 w255 h38 Center +0x200 Background2A4B8D gOpenAuraFilter, Open Aura Filter
+
+Gui, Font, s11 cWhite Bold, Segoe UI
+Gui, Add, Progress, x20 y314 w276 h51 Center Background131A2B Disabled
+Gui, Add, Text, x30 y321 w255 h38 Center +0x200 Background2A4B8D gDownloadAuras, Download Aura List
+
+Gui, Font, s11 cWhite Bold, Segoe UI
+Gui, Add, Progress, x300 y314 w280 h51 Center Background131A2B Disabled
+Gui, Add, Text, x310 y321 w255 h38 Center +0x200 Background2A4B8D gOpenAuras, Open Aura List
+
+Gui, Font, s8 c8892A6 Normal, Segoe UI
+Gui, Add, Text, x30 y370 w251 h140 BackgroundTrans, Downloads the aura list from Auralist.ini on the GitHub Page. The auras in the aura list will be considered "globals" or "transcendents"
 
 if (ifReplayPlugin) {
     Gui, Tab, Replay
@@ -621,7 +737,7 @@ if (ifReplayPlugin) {
     Gui, Font, s10 cWhite Bold, Segoe UI
     Gui, Add, Text, x330 y110 w90 h20 BackgroundTrans, Clip Type:
     Gui, Font, s10 cBlack Bold, Segoe UI
-    Gui, Add, DropDownList, x420 y106 w145 vClipVersion gclipType, Nvidia: Alt + F10
+    Gui, Add, DropDownList, x420 y106 w145 vClipVersion gclipType, Nvidia: Alt + F10|Discord: Alt + C
     GuiControl, ChooseString, ClipVersion, %clipType%
 
     Gui, Add, Progress, x20 y156 w560 h90 Background131A2B -Theme Disabled
@@ -666,6 +782,8 @@ Gui, Font, s10 cBlack Bold, Segoe UI
 Gui, Add, Edit, x35 y219 w530 h26 -E0x200 +Border BackgroundWhite vWebhookInput gUpdateWebhook, %webhookURL%
 Gui, Font, s8 c8892A6 Normal, Segoe UI
 Gui, Add, Text, x35 y251 w530 h16 BackgroundTrans, Paste your Discord Webhook URL here to be notified of actions happening in real time.
+Gui, Font, s8 cWhite Bold, Segoe UI
+Gui, Add, Text, x495 y251 w530 h16 BackgroundTrans gTestWebhook, Test Webhook
 Gui, Add, Progress, x20 y284 w560 h88 Background131A2B -Theme Disabled
 Gui, Font, s10 cWhite Bold, Segoe UI
 Gui, Add, Text, x35 y292 w300 h20 BackgroundTrans, Discord User ID
@@ -691,13 +809,6 @@ Gui, Add, Text, x30 y470 w255 h40 Center +0x200 Background2A4B8D gOpenWebhookLis
 Gui, Add, Progress, x300 y465 w279 h51 Center Background131A2B Disabled
 Gui, Add, Text, x315 y470 w255 h40 Center +0x200 Background1B2438 gClearLogs, Clear Roblox Logs
 
-Gui, Font, s11 cWhite Bold, Segoe UI
-Gui, Add, Progress, x20 y514 w276 h51 Center Background131A2B Disabled
-Gui, Add, Text, x30 y517 w255 h38 Center +0x200 Background2A4B8D gDownloadAuras, Download Aura List
-Gui, Font, s8 c8892A6 Normal, Segoe UI
-Gui, Add, Text, x300 y520 w251 h140 BackgroundTrans, Downloads the aura list from Auralist.ini on the GitHub Page. The auras in the aura list will be considered "globals" or "transcendents"
-
-
 Gui, Tab, Credits
 
 Gui, Font, s10 cWhite Normal
@@ -715,14 +826,14 @@ Gui, Add, Text, x110 y140 w200 h15 BackgroundTrans c0x0088FF gDev1LinkClick, %de
 Gui, Font, s11 cWhite Normal Bold
 Gui, Add, Picture, x50 y165 w50 h50 %dev2_egg_label% %dev2_egg_variable%, %dev2_img%
 if (dev2_website != "") {
-    Gui, Add, Text, x110 y170 w200 h20 BackgroundTrans c0x0088FF gDev2NameClick, %dev2_name%
+    Gui, Add, Text, x110 y170 w200 h20 BackgroundTrans c0x0088FF gdev2NameClick, %dev2_name%
 } else {
     Gui, Add, Text, x110 y170 w200 h20 BackgroundTrans c0x00DD00, %dev2_name%
 }
 Gui, Font, s9 c0xCCCCCC Normal
 Gui, Add, Text, x110 y190 w200 h15 BackgroundTrans, %dev2_role%
 Gui, Font, s9 c0xCCCCCC Normal Underline
-Gui, Add, Text, x110 y205 w200 h15 BackgroundTrans c0x0088FF gDev2LinkClick, %dev2_discord%
+Gui, Add, Text, x110 y205 w200 h15 BackgroundTrans c0x0088FF gdev2LinkClick, %dev2_discord%
 Gui, Add, Picture, x50 y230 w50 h50 %dev3_egg_label% %dev3_egg_variable%, %dev3_img%
 Gui, Font, s11 cWhite Normal Bold
 if (dev3_website != "") {
@@ -781,8 +892,8 @@ Gui, Font, s8 c0x888888
 Gui, Add, Text, x50 y490 w480 h1 0x10 BackgroundTrans
 
 Gui, Font, s8 c0xCCCCCC Normal
-Gui, Add, Text, x50 y495 w500 h15 BackgroundTrans, Aery's fishSol V2
-Gui, Add, Text, x300 y495 w500 h15 BackgroundTrans, If you need help, message me on discord. (knowaery)
+Gui, Add, Text, x50 y492 w500 h15 BackgroundTrans, Happy Holidays!
+;Gui, Add, Text, x300 y495 w500 h15 BackgroundTrans, If you need help, message me on discord. (knowaery)
 Gui, Add, Text, x50 y505 w505 h15 BackgroundTrans c0x0088FF gReleasesClick +0x200, https://github.com/knowaery/Aery-s-Fishsol
 
 Gui, Tab, Extra
@@ -844,7 +955,7 @@ Gui, Add, Text, x305 y388 w80 h28 Center +0x200 Disabled BackgroundB3303A gStopA
 Gui, Font, s10 c0xFF4444 Bold, Segoe UI
 Gui, Add, Text, x400 y392 w60 h20 BackgroundTrans vAutoClickerStatus, OFF
 
-Gui, Show, w600 h570, Aery's fishSol V2
+Gui, Show, w600 h570, Aery's fishSol V2-1
 
 UpdateStatus(initialToggle, convert) {
     GuiControl,, %initialToggle%, % convert ? "ON" : "OFF"
@@ -869,9 +980,9 @@ if (autoUnequip && !auraDetection) {
     autoUnequip := false
 } else if (!autoUnequip) {
     TrayTip, Please turn Auto Unequip!
-    useNothing := false
+    useSpecialAura := false
 }
-UpdateStatus("UseNothingStatus", useNothing)
+UpdateStatus("UseSpecialAuraStatus", useSpecialAura)
 
 ; biome devices related
 UpdateStatus("BiomeRandomizerStatus", biomeRandomizer)
@@ -935,6 +1046,20 @@ AuraCheckChange:
         EnabledAuras[aura] := %auraName%
         IniWrite, % EnabledAuras[aura], %fishSolSettingsFilePath%, EnabledAuras, %aura%
     }
+    for i, aura in AuraListEventGlobalOrder {
+        auraName := aura . "_chk"
+        StringReplace, auraName, auraName, -, _, All
+        StringReplace, auraName, auraName, %A_Space%, _, All
+        EnabledAuras[aura] := %auraName%
+        IniWrite, % EnabledAuras[aura], %fishSolSettingsFilePath%, EnabledAuras, %aura%
+    }
+    for i, aura in AuraListEventTransOrder {
+        auraName := aura . "_chk"
+        StringReplace, auraName, auraName, -, _, All
+        StringReplace, auraName, auraName, %A_Space%, _, All
+        EnabledAuras[aura] := %auraName%
+        IniWrite, % EnabledAuras[aura], %fishSolSettingsFilePath%, EnabledAuras, %aura%
+    }
 return
 
 SaveAuraFilter:
@@ -947,6 +1072,20 @@ SaveAuraFilter:
         IniWrite, % EnabledAuras[aura], %fishSolSettingsFilePath%, EnabledAuras, %aura%
     }
     for i, aura in AuraListTransOrder {
+        auraName := aura . "_chk"
+        StringReplace, auraName, auraName, -, _, All
+        StringReplace, auraName, auraName, %A_Space%, _, All
+        EnabledAuras[aura] := %auraName%
+        IniWrite, % EnabledAuras[aura], %fishSolSettingsFilePath%, EnabledAuras, %aura%
+    }
+    for i, aura in AuraListEventGlobalOrder {
+        auraName := aura . "_chk"
+        StringReplace, auraName, auraName, -, _, All
+        StringReplace, auraName, auraName, %A_Space%, _, All
+        EnabledAuras[aura] := %auraName%
+        IniWrite, % EnabledAuras[aura], %fishSolSettingsFilePath%, EnabledAuras, %aura%
+    }
+    for i, aura in AuraListEventTransOrder {
         auraName := aura . "_chk"
         StringReplace, auraName, auraName, -, _, All
         StringReplace, auraName, auraName, %A_Space%, _, All
@@ -1025,10 +1164,10 @@ ToggleAutoUnequip:
     }
 return
 
-ToggleUseNothing:
-    if (ToggleSetting(useNothing, "UseNothingStatus", "useNothing") && !autoUnequip) {
+ToggleUseSpecialAura:
+    if (ToggleSetting(useSpecialAura, "UseSpecialAuraStatus", "useSpecialAura") && !autoUnequip) {
         TrayTip, Please turn on Auto Unequip!, Misc Tab -> Auto Unequip
-        ToggleSetting(useNothing, "UseNothingStatus", "useNothing")
+        ToggleSetting(useSpecialAura, "UseSpecialAuraStatus", "useSpecialAura")
     }
 return
 
@@ -1169,6 +1308,13 @@ UpdateWebhook:
     IniWrite, %webhookURL%, %fishSolSettingsFilePath%, Macro, webhookURL
 return
 
+UpdateUnequipAura:
+    Gui, Submit, nohide
+    unequipAura := UnequipAuraInput
+    IniWrite, %unequipAura%, %fishSolSettingsFilePath%, Macro, unequipAura
+    GuiControl, 1:, AuraText, Equips %unequipAura% (customizeable) instead of equipping and unequipping your first aura in your storage.
+return
+
 UpdateRestartMacroTime:
     Gui, Submit, NoHide
     if (RestartMacroFailsafeTimeInput > 0) {
@@ -1179,25 +1325,9 @@ UpdateRestartMacroTime:
     }
 return
 
-UpdateAutoRejoinTime:
-    Gui, Submit, NoHide
-    if (AutoRejoinTimeInput > 0) {
-        autoRejoinTime := AutoRejoinTimeInput
-        IniWrite, %autoRejoinTime%, %fishSolSettingsFilePath%, Macro, autoRejoinTime
-    }
-return
-
-UpdateAutoRejoinInterval:
-    Gui, Submit, NoHide
-    if (AutoRejoinIntervalInput > 0) {
-        autoRejoinInterval := AutoRejoinIntervalInput
-        IniWrite, %autoRejoinInterval%, %fishSolSettingsFilePath%, Macro, autoRejoinInterval
-    }
-return
-
 
 ; webhooks!
-SendWebhook(text, color := 16777215) {
+SendWebhook(text, color := 0) {
     global webhookURL, webhookID
 
     if (!InStr(webhookURL, "discord"))
@@ -1219,7 +1349,7 @@ SendWebhook(text, color := 16777215) {
     . """title"": """ text ""","
     . """color"": " color ","
     . """footer"": {"
-    . """text"": ""Aery's fishSol V2"","
+    . """text"": ""Aery's fishSol | V2-1"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1232,7 +1362,7 @@ SendWebhook(text, color := 16777215) {
     try http.Send(json)
 }
 
-SendWebhook2(description, color := 16777215, imageURL := "") {
+SendWebhook2(description, color := 0, imageURL := "") {
     global webhookURL, webhookID, globalTranscendentPing, auraName
 
     if (!InStr(webhookURL, "discord"))
@@ -1265,7 +1395,7 @@ SendWebhook2(description, color := 16777215, imageURL := "") {
     . """color"": " color ","
     . imageBlock
     . """footer"": {"
-    . """text"": ""Aery's fishSol V2"","
+    . """text"": ""Aery's fishSol | V2-1"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1278,7 +1408,7 @@ SendWebhook2(description, color := 16777215, imageURL := "") {
     http.Send(json)
 }
 
-SendWebhookForcePing(text, color := 16777215) {
+SendWebhookForcePing(text, color := 0) {
     global webhookURL, webhookID
 
     if (!InStr(webhookURL, "discord"))
@@ -1303,7 +1433,7 @@ SendWebhookForcePing(text, color := 16777215) {
     . """title"": """ text ""","
     . """color"": " color ","
     . """footer"": {"
-    . """text"": ""Aery's fishSol V2"","
+    . """text"": ""Aery's fishSol | V2-1"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1316,7 +1446,7 @@ SendWebhookForcePing(text, color := 16777215) {
     try http.Send(json)
 }
 
-SendWebhook4(text, color := 16777215, imageURL := "") {
+SendWebhook4(text, color := 0, imageURL := "") {
     global webhookURL, webhookID, globalTranscendentPing, auraName
 
     if (!InStr(webhookURL, "discord"))
@@ -1349,7 +1479,7 @@ SendWebhook4(text, color := 16777215, imageURL := "") {
     . """color"": " color ","
     . imageBlock
     . """footer"": {"
-    . """text"": ""Aery's fishSol V2"","
+    . """text"": ""Aery's fishSol V2-1"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1362,7 +1492,7 @@ SendWebhook4(text, color := 16777215, imageURL := "") {
     try http.Send(json)
 }
 
-SendWebhookMonarch(text, color := 16777215, imageURL := "") {
+SendWebhookMonarch(text, color := 0, imageURL := "") {
     global webhookURL, webhookID, globalTranscendentPing, auraName
 
     if (!InStr(webhookURL, "discord"))
@@ -1390,7 +1520,7 @@ SendWebhookMonarch(text, color := 16777215, imageURL := "") {
     . """color"": " color ","
     . imageBlock
     . """footer"": {"
-    . """text"": ""Aery's fishSol V2"","
+    . """text"": ""Aery's fishSol | V2-1"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1402,6 +1532,38 @@ SendWebhookMonarch(text, color := 16777215, imageURL := "") {
     http.SetRequestHeader("Content-Type", "application/json")
     try http.Send(json)
 }
+
+TestWebhook:
+    global webhookURL, displayRuntime, runTimeTick
+    if (!InStr(webhookURL, "discord"))
+        return
+
+    endMacroTime := A_NowUTC
+    timestamp := SubStr(endMacroTime,1,4) "-" SubStr(endMacroTime,5,2) "-" SubStr(endMacroTime,7,2) "T" SubStr(endMacroTime,9,2) ":" SubStr(endMacroTime,11,2) ":" SubStr(endMacroTime,13,2) ".000Z"
+    content := ""
+    color := 16027660
+
+    description := ":tools: **This is a test Webhook.**"
+
+    json := "{"
+    . """content"": """ content ""","
+    . """embeds"": [{"
+    . """title"": ""Webhook Test"","
+    . """description"": """ description ""","
+    . """color"": " color ","
+    . """footer"": {"
+    . """text"": ""Aery's fishSol | V2-1"","
+    . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
+    . "},"
+    . """timestamp"": """ timestamp """"
+    . "}]"
+    . "}"
+
+    http := ComObjCreate("WinHttp.WinHttpRequest.5.1")
+    http.Open("POST", webhookURL, false)
+    http.SetRequestHeader("Content-Type", "application/json")
+    http.Send(json)
+return
 
 ; Strange Controller toggle
 RunStrangeController() {
@@ -1654,25 +1816,6 @@ RunBiomeRandomizer() {
     sleep, 600
 }
 
-CountRestart() {
-    global startTick, autoRejoin, autoRejoinTime, autoRejoinInterval
-    global privateServerLink, restartMacroFailsafeTriggers, lastRestartInterval
-
-    if (!autoRejoin || privateServerLink = "" || autoRejoinTime < 1 || autoRejoinInterval < 1)
-        return false
-
-    intervalMs := autoRejoinInterval * 60000
-    currentInterval := (A_TickCount - startTick) // intervalMs
-
-    if (currentInterval != lastRestartInterval) {
-        lastRestartInterval := currentInterval
-        restartMacroFailsafeTriggers := 0
-    }
-
-    restartMacroFailsafeTriggers++
-    return (restartMacroFailsafeTriggers >= autoRejoinTime)
-}
-
 UpdateGUI:
 if (toggle) {
     GuiControl,, StatusText, Running
@@ -1697,6 +1840,18 @@ if (toggle) {
 return
 
 ; misc functions
+
+IsGlobalAura(name) {
+    global AuraList, AuraListEventGlobal
+    return (AuraList.HasKey(name) || AuraListEventGlobal.HasKey(name))
+}
+
+IsTranscendentAura(name) {
+    global AuraListTrans, AuraListEventTrans
+    return (AuraListTrans.HasKey(name) || AuraListEventTrans.HasKey(name))
+}
+
+
 RainbowText:
     hue += 3
     if (hue > 360)
@@ -1741,10 +1896,10 @@ ServerLinkConverter() {
 }
 
 RunRejoin() {
-    global privateServerLinkDeepLink
+    global privateServerLinkDeepLink, closeCollectionType
     maxAttempts := 3
 
-    SendWebhook("Rejoining Private Server link...", 0)
+    SendWebhook("Attempting to Rejoin Private Server link...", 0)
 
     Loop, %maxAttempts% {
         Process, Close, RobloxPlayerBeta.exe
@@ -1759,15 +1914,14 @@ RunRejoin() {
         if (A_Index < maxAttempts) {
             SendWebhook("Roblox didn't launch, retrying... (" A_Index "/" maxAttempts ")", 0)
         } else {
-            SendWebhook("Roblox failed to launch after " maxAttempts " attempts. Macro stopped.", 14495300)
+            SendWebhook("Roblox failed to launch after " maxAttempts " attempts. Macro Closed.", 14495300)
             Gosub, StopScript
             return
         }
     }
 
     WinActivate, ahk_exe RobloxPlayerBeta.exe
-    sleep 5000
-    sleep, 30000
+    sleep, 35000
     MouseMove, 251, 997, 3
     Sleep, 300
     Click, Left
@@ -1775,14 +1929,13 @@ RunRejoin() {
     Click, Left
     sleep, 500
     WinActivate, ahk_exe RobloxPlayerBeta.exe
-    sleep 5000
     sleep, 30000
     MouseMove, 251, 997, 3
     Sleep, 300
     Click, Left
     sleep, 5000
     Click, Left
-    sleep, 500
+    sleep, 5000
     if (closeCollectionType = "\ Key/UI Navigation") {
         sleep, 1000
         MouseMove, 47, 467, 3
@@ -1817,6 +1970,7 @@ RunRejoin() {
     MouseMove, 600, 600, 3
     Click, Left
     sleep 500
+    GoSub, ClearLogs
     SendWebhook("Going to fishing spot...", 0)
     FishingSpotSelling()
 }
@@ -1866,72 +2020,55 @@ CountdownTooltip(baseText, seconds, x, y, ByRef cancelFlag) {
 }
 
 ShowClipTextGlobal() {
-    global webResponse
-    CountdownTooltip("Clipped with Aery's Fishsol. F4 To Cancel", 10, 900, 10, webResponse)
+    global manualResponse
+    CountdownTooltip("Clipped with Aery's Fishsol. F4 To Cancel", 10, 900, 10, manualResponse)
 }
 
 ShowClipTextTrans() {
-    global webResponse
-    CountdownTooltip("Clipped with Aery's Fishsol. F4 To Cancel", 20, 900, 10, webResponse)
-}
-
-ClipCountdownGlobal() {
-    global webResponse
-    CountdownTooltip("F4 To cancel webhook. Clipping Timer will start after...", 10, 850, 10, webResponse)
+    global manualResponse
+    CountdownTooltip("Clipped with Aery's Fishsol. F4 To Cancel", 20, 900, 10, manualResponse)
 }
 
 ClipCountdown() {
-    global webResponse
-    CountdownTooltip("F4 To cancel webhook", 10, 900, 10, webResponse)
+    global manualResponse
+    CountdownTooltip("F4 To cancel webhook", 10, 900, 10, manualResponse)
 }
 
 ; tool functions
 
 ClipMethod:
-    if (ifReplayPlugin) {
+    if (!ifReplayPlugin)
+        return
+
+    if (clipType = "Nvidia: Alt + F10")
         Send, !{F10}
-        if (clipWebhook) {
-                Sleep, 1500
-                if (clipType = "Nvidia: Alt + F10") {
-                    PixelGetColor, nvidiacolor, 1622, 155, RGB
-                    if (nvidiacolor = 0x76B900) {
-                        try SendWebhook4(auraName . " has successfully been Clipped!", 0)
-                    } else {
-                        try SendWebhook4(auraName . " has not been Clipped! Nvidia Replay is turned Off!", 0)
-                        try SendWebhook4("Turning on Nvidia Replay...", 0)
-                        TurnOnNvidiaReplay()
-                    }
-                }
-            }
-        } else {
-            return
+    else if (clipType = "Discord: Alt + C")
+        Send, !c
+
+    if (clipWebhook) {
+        if (clipType = "Nvidia: Alt + F10") {
+            Sleep, 1500
+            PixelGetColor, nvidiacolor, 1622, 155, RGB
+            if (nvidiacolor = 0x76B900)
+                try SendWebhook4(auraName . " has successfully been Clipped!", 0)
+            else
+                try SendWebhook4(auraName . " has not been Clipped! Nvidia Replay is turned Off!", 0)
+        } else if (clipType = "Discord: Alt + C") {
+            try SendWebhook4("Clip Hotkey Pressed!", 0)
         }
+    }
     ToolTip
 return
 
-TurnOnNvidiaReplay() {
-    Send, !z
-    sleep, 300
-    MouseMove, 224, 335, 3
-    Click, Left
-    sleep, 500
-    PixelGetColor, nvidiaonbutton, 480, 93, RGB
-    if (nvidiaonbutton != 0x76B900) {
-        MouseMove, 480, 93, 3
-        sleep, 300
-        Click, Left
-        MouseMove, 960, 540, 3
-        sleep, 300
-        Click, Left
-    }
-    WinActivate, ahk_exe RobloxPlayerBeta.exe
-}
-
 ClipBiome() {
     if (ifReplayPlugin) {
-        Send, !{F10}
-    } else {
-        return
+        if (clipType = "Nvidia: Alt + F10") {
+            Send, !{F10}
+        } else {
+            if (clipType = "Discord: Alt + C") {
+                Send, !{C}
+            }
+        }
     }
 }
 
@@ -1994,7 +2131,7 @@ DoAutoUnequip() {
     sleep 150
 }
 
-DoUseNothing() {
+DoUseSpecialAura() {
     MouseMove, 45, 412, 3
     sleep 150
     Click, Left
@@ -2006,7 +2143,7 @@ DoUseNothing() {
     MouseMove, 820, 370, 3
     sleep 250
     Click, Left
-    Send, Nothing
+    Send, %unequipAura%
     sleep 150
     MouseMove, 830, 441, 3
     sleep 500
@@ -2522,12 +2659,13 @@ OpenNvidiaNotes:
     Gui, NvidiaNotes:Font, s9 c8892A6 Normal, Segoe UI
     Gui, NvidiaNotes:Add, Text, x13 y30 w530 h180 BackgroundTrans, - Nvidia Overlay (requires an Nvidia GPU)
     Gui, NvidiaNotes:Add, Text, x13 y45 w530 h180 BackgroundTrans, - Instant Replay must be enabled, with the keybind set to ALT + F10
-    Gui, NvidiaNotes:Add, Text, x13 y60 w530 h180 BackgroundTrans, - Optimal Replay length is between 2-4 minutes
+    Gui, NvidiaNotes:Add, Text, x13 y60 w530 h180 BackgroundTrans, - Optimal Replay length: 1 - 2 minutes
 
     Gui, NvidiaNotes:Font, s10 cWhite Bold, Segoe UI
     Gui, NvidiaNotes:Add, Text, x10 y100 w530 h180 BackgroundTrans c0xFFAA00, Requirements for Discord:
     Gui, NvidiaNotes:Font, s9 c8892A6 Normal, Segoe UI
-        Gui, NvidiaNotes:Add, Text, x13 y120 w530 h180 BackgroundTrans, - (WIP)
+    Gui, NvidiaNotes:Add, Text, x13 y120 w530 h180 BackgroundTrans, - Discord Clips Enabled
+    Gui, NvidiaNotes:Add, Text, x13 y135 w530 h180 BackgroundTrans, - Replay length: 30 seconds - 1 minute
     
     Gui, NvidiaNotes:Font, s10 cWhite Bold, Segoe UI
     Gui, NvidiaNotes:Add, Button, x225 y190 w100 h25 gCloseNvidiaNotes, Close
@@ -2697,7 +2835,7 @@ OpenRestartMacroOptions:
     Gui, Font, s10 cBlack Bold, Segoe UI
     Gui, Add, Edit, x31 y88 w60 h22 -E0x200 -Border BackgroundWhite Number vRestartMacroFailsafeTimeInput gUpdateRestartMacroTime, %restartMacroFailsafeTime%
 
-    Gui, Add, Progress, x20 y136 w560 h200 Background131A2B -Theme Disabled
+    Gui, Add, Progress, x20 y136 w560 h70 Background131A2B -Theme Disabled
     Gui, Font, s10 cWhite Bold, Segoe UI
     Gui, Add, Text, x31 y150 w350 h20 BackgroundTrans, Auto-Rejoin Private Server
     Gui, Font, s10 cWhite Bold, Segoe UI
@@ -2705,22 +2843,10 @@ OpenRestartMacroOptions:
     Gui, Font, s10 c0xFF4444 Bold, Segoe UI
     Gui, Add, Text, x441 y154 w35 h20 Right BackgroundTrans vAutoRejoinStatus, OFF
     Gui, Font, s8 c8892A6 Normal, Segoe UI
-    Gui, Add, Text, x31 y180 w530 h28 BackgroundTrans, Rejoins the private server instead of restarting once the macro has restarted enough times within one interval.
+    Gui, Add, Text, x31 y180 w530 h28 BackgroundTrans, Automatically detects if you've disconnected through Roblox's logs and rejoins the private server link.
 
-    Gui, Font, s9 cWhite Bold, Segoe UI
-    Gui, Add, Text, x31 y210 w350 h20 BackgroundTrans, How many restarts before rejoining?
-    Gui, Font, s10 cBlack Bold, Segoe UI
-    Gui, Add, Edit, x31 y228 w60 h26 -E0x200 -Border BackgroundWhite Number vAutoRejoinTimeInput gUpdateAutoRejoinTime, %autoRejoinTime%
-
-    Gui, Font, s9 cWhite Bold, Segoe UI
-    Gui, Add, Text, x31 y260 w350 h20 BackgroundTrans, In how many intervals will restarts be tracked? (Minutes)
-    Gui, Font, s10 cBlack Bold, Segoe UI
-    Gui, Add, Edit, x31 y278 w60 h22 -E0x200 -Border BackgroundWhite Number vAutoRejoinIntervalInput gUpdateAutoRejoinInterval, %autoRejoinInterval%
-    Gui, Font, s8 c8892A6 Normal, Segoe UI
-    Gui, Add, Text, x30 y302 w540 h32 BackgroundTrans, Example: with 3 restarts and a 20 minute interval, restarts are counted in 20 minute blocks since you pressed Start (0-20, 20-40, ...). The 3rd restart inside one block rejoins instead of restarting.
-    
     UpdateStatus("AutoRejoinStatus", autoRejoin)
-    Gui, RestartMacroOptions:Show, w600 h350, Restart Macro Options List
+    Gui, RestartMacroOptions:Show, w600 h220, Restart Macro Options List
 return
 
 
@@ -2735,25 +2861,93 @@ DownloadAuras:
     } catch {
         if !FileExist(fishSolAuraFilePath) {
             MsgBox, 16, Error, Failed to get Aura List.
+            return
         }
     }
 
-    IniRead, AuraListOrderRaw, %fishSolAuraFilePath%, AuraListOrder, Order
-    IniRead, AuraListTransOrderRaw, %fishSolAuraFilePath%, AuraListTransOrder, Order
-    AuraListOrder := StrSplit(AuraListOrderRaw, ",")
-    AuraListTransOrder := StrSplit(AuraListTransOrderRaw, ",")
-    AuraList := {}
-    for i, aura in AuraListOrder
-    AuraList[aura] := 1
-
-    EnabledAuras := {}
-    for i, aura in AuraListOrder
-    EnabledAuras[aura] := 1
-
-    AuraListTrans := {}
-    for i, aura in AuraListTransOrder
-    AuraListTrans[aura] := 1
+    LoadAuraLists(true)
     MsgBox, 64, Information, Successfully downloaded Aura List to %A_ScriptDir%
+return
+
+
+OpenAuras:
+    LoadAuraLists(false)
+    Gui, OpenedAuraList:Destroy
+    Gui, OpenedAuraList:New, +AlwaysOnTop, Aura List
+    Gui, OpenedAuraList:Color, 041024
+    Gui, OpenedAuraList:Margin, 10, 10
+
+    updatedLabel := (auraLastUpdated != "") ? auraLastUpdated : "Last Updated: Unknown"
+    Gui, OpenedAuraList:Font, s8 c0xFFAA00 Bold, Segoe UI
+    Gui, OpenedAuraList:Add, Text, x10 y10 w560 h18 BackgroundTrans vAuraLastUpdatedText, %updatedLabel%
+
+    tabY := 32
+    tabW := 560
+    maxRows := Max(CalcAuraRows(AuraListOrder, 3), CalcAuraRows(AuraListTransOrder, 3), CalcAuraRows(AuraListEventGlobalOrder, 3), CalcAuraRows(AuraListEventTransOrder, 3))
+    if (maxRows < 2)
+        maxRows := 2
+
+    contentStartY := tabY + 34
+    yColumns := contentStartY + maxRows * 22 + 12
+    tabH := yColumns - tabY + 10
+
+    Gui, OpenedAuraList:Font, s9 cWhite Bold, Segoe UI
+    Gui, OpenedAuraList:Add, Tab2, x10 y%tabY% w%tabW% h%tabH% vOpenedAuraTabs, Globals|Transcendents|Event Globals|Event Transcendents
+
+    Gui, OpenedAuraList:Tab, Globals
+    Gui, OpenedAuraList:Font, s9 cWhite Bold, Segoe UI
+    Gui, OpenedAuraList:Add, Text, x20 y%contentStartY% w150 h20 BackgroundTrans c0xFFAA00, Globals:
+    RenderAuraTabGrid(AuraListOrder, 20, contentStartY + 22, 3)
+
+    Gui, OpenedAuraList:Tab, Transcendents
+    Gui, OpenedAuraList:Font, s9 cWhite Bold, Segoe UI
+    Gui, OpenedAuraList:Add, Text, x20 y%contentStartY% w180 h20 BackgroundTrans c0xFFAA00, Transcendents:
+    RenderAuraTabGrid(AuraListTransOrder, 20, contentStartY + 22, 3)
+
+    Gui, OpenedAuraList:Tab, Event Globals
+    Gui, OpenedAuraList:Font, s9 cWhite Bold, Segoe UI
+    Gui, OpenedAuraList:Add, Text, x20 y%contentStartY% w180 h20 BackgroundTrans c0xFFAA00, Event Globals:
+    RenderAuraTabGrid(AuraListEventGlobalOrder, 20, contentStartY + 22, 3)
+
+    Gui, OpenedAuraList:Tab, Event Transcendents
+    Gui, OpenedAuraList:Font, s9 cWhite Bold, Segoe UI
+    Gui, OpenedAuraList:Add, Text, x20 y%contentStartY% w200 h20 BackgroundTrans c0xFFAA00, Event Transcendents:
+    RenderAuraTabGrid(AuraListEventTransOrder, 20, contentStartY + 22, 3)
+
+    Gui, OpenedAuraList:Tab
+
+    WindowHeight := tabY + tabH + 14
+    Gui, OpenedAuraList:Show, w580 h%WindowHeight%, Aura List
+return
+
+CalcAuraRows(auraArr, cols) {
+    count := IsObject(auraArr) ? auraArr.Length() : 0
+    if (count <= 0)
+        return 1
+    return Ceil(count / cols)
+}
+
+RenderAuraTabGrid(auraArr, startX, startY, cols := 3) {
+    count := IsObject(auraArr) ? auraArr.Length() : 0
+    if (count <= 0) {
+        Gui, OpenedAuraList:Font, s9 c8892A6 Normal, Segoe UI
+        Gui, OpenedAuraList:Add, Text, x%startX% y%startY% w300 h20 BackgroundTrans, No auras listed in AuraList.ini yet.
+        return
+    }
+
+    itemsPerCol := Ceil(count / cols)
+    Gui, OpenedAuraList:Font, s9 c8892A6 Normal, Segoe UI
+    for i, aura in auraArr {
+        col := (i - 1) // itemsPerCol
+        row := Mod(i - 1, itemsPerCol)
+        x := startX + col * 180
+        y := startY + row * 22
+        Gui, OpenedAuraList:Add, Text, x%x% y%y% w175 h20 BackgroundTrans, %aura%
+    }
+}
+
+OpenAurasClose:
+    Gui, OpenedAuraList:Destroy
 return
 
 
@@ -2790,7 +2984,8 @@ AutoClickTick:
 return
 
 AuraBiomeDetect:
-global webhookURL, webhookID, clipWebhookPing, prevState, prevBiome, biome, webResponse
+global webhookURL, webhookID, clipWebhookPing, prevState, prevBiome, biome, manualResponse, autoRejoin, disconnected, lastDisconnectLine
+
     logDir := LocalAppData "\Roblox\logs"
 
     newestTime := 0
@@ -2818,6 +3013,26 @@ global webhookURL, webhookID, clipWebhookPing, prevState, prevBiome, biome, webR
     file.Close()
 
     lines := StrSplit(content, "`n")
+    disconnectPhrase := "Client:Disconnect"
+    foundNewDisconnect := false
+    Loop % lines.MaxIndex()
+    {
+        line := Trim(lines[lines.MaxIndex() - A_Index + 1], " `r`n")
+        if (line = "")
+            continue
+        if InStr(line, disconnectPhrase) {
+            if (line != lastDisconnectLine) {
+                lastDisconnectLine := line
+                foundNewDisconnect := true
+            }
+            break
+        }
+    }
+
+    if (toggle && foundNewDisconnect && autoRejoin) {
+        disconnected := true
+    }
+
     regexLine := """state"":""((?:\\.|[^""])*)"".*?""largeImage"":\{""hoverText"":""((?:\\.|[^""])*)"""
     Loop % lines.MaxIndex()
     {
@@ -2834,7 +3049,7 @@ global webhookURL, webhookID, clipWebhookPing, prevState, prevBiome, biome, webR
 
     if (auraDetection) {
         if (state && state != "In Main Menu" && state != "Equipped _None_" && state != prevState) {
-            webResponse := false
+            manualResponse := false
             if (prevState != "None") {
                 needle := Chr(92) Chr(34)
                 pos1 := InStr(state, needle)
@@ -2846,65 +3061,69 @@ global webhookURL, webhookID, clipWebhookPing, prevState, prevBiome, biome, webR
                 auraName := StrReplace(auraName, "\", "\\")
                 auraName := StrReplace(auraName, """", "\""")
                 
-            if (!AuraListTrans.HasKey(auraName) && auraName != "Nothing") {
-                    if (!AuraList.HasKey(auraName) && (!auraFilter || !EnabledAuras[auraName])) { ; normal auras
-                        SendWebhook2("**Aura Equipped - " auraName "**")
+                currentBiomeLabel := (biome != "" ? biome : "None")
+                currentBiomeLabel := StrReplace(currentBiomeLabel, "\", "\\")
+                currentBiomeLabel := StrReplace(currentBiomeLabel, """", "\""")
+
+                if (!IsTranscendentAura(auraName) && auraName != "Nothing") {
+                    auraLine := "**Aura Equipped - " auraName "**\n**Biome - " currentBiomeLabel "**"
+                    if (!IsGlobalAura(auraName) && (!auraFilter || !EnabledAuras[auraName])) { ; normal auras
+                        SendWebhook2(auraLine)
                     } else if (auraFilter) {
-                        if (AuraList.HasKey(auraName) && EnabledAuras[auraName] && !webResponse) { ; 
-                            SendWebhook2("**Aura Equipped - " auraName "**")
-                        } else if (AuraList.HasKey(auraName) && !EnabledAuras[auraName] && !webResponse) { ; if aura is disabled in aura filter, it js sends webhook on the aura without pinging
-                            SendWebhook2("**Aura Equipped - " auraName "**")
+                        if (IsGlobalAura(auraName) && EnabledAuras[auraName] && !manualResponse) {
+                            SendWebhook2(auraLine)
+                        } else if (IsGlobalAura(auraName) && !EnabledAuras[auraName] && !manualResponse) {
+                            SendWebhook2(auraLine)
                         }
                     } else if (!auraFilter) { ; no aura filter, checks global list
-                        if (AuraList.HasKey(auraName) && !webResponse) {
-                            SendWebhook2("**Aura Equipped - " auraName "**")
+                        if (IsGlobalAura(auraName) && !manualResponse) {
+                            SendWebhook2(auraLine)
                         }
                     }
                 }
- 
 
                 if (auraData.HasKey(auraName)) {
                     data := auraData[auraName]
-                    ClipCountdownGlobal()
-                    if (!webResponse) {
-                        msg := data.msg auraName
+                    if (!manualResponse) {
+                        msg := data.msg auraName "**\n**Biome: " currentBiomeLabel "**"
                         if (data.monarch)
                             SendWebhookMonarch(msg, data.color, "")
                         else
                             SendWebhook2(msg, data.color, "")
+                    }
+                }
+
+                if (ifReplayPlugin) {
+                    if (auraFilter) {
+                        if (IsGlobalAura(auraName) && EnabledAuras[auraName] && detectGlobal && !manualResponse) {
+                            SetTimer, ClipMethod, -%triggerDelayGlobal%
+                            decideAuraClip := true
+                            ShowClipTextGlobal()
+                        }
+                    } else {
+                        if (IsGlobalAura(auraName) && detectGlobal && !manualResponse) {
+                            SetTimer, ClipMethod, -%triggerDelayGlobal%
+                            decideAuraClip := true
+                            ShowClipTextGlobal()
                         }
                     }
-            if (ifReplayPlugin) {
-                if (auraFilter) {
-                    if (AuraList.HasKey(auraName) && EnabledAuras[auraName] && detectGlobal && !webResponse) {
-                        SetTimer, ClipMethod, -%triggerDelayGlobal%
+
+                    if (IsTranscendentAura(auraName) && detectTrans && !manualResponse) {
+                        SetTimer, ClipMethod, -%triggerDelayTrans%
                         decideAuraClip := true
-                        ShowClipTextGlobal()
-                    }
-                } else {
-                    if (AuraList.HasKey(auraName) && detectGlobal && !webResponse) {
-                        SetTimer, ClipMethod, -%triggerDelayGlobal%
-                        decideAuraClip := true
-                        ShowClipTextGlobal()
+                        ShowClipTextTrans()
                     }
                 }
 
-                if (AuraListTrans.HasKey(auraName) && detectTrans && !webResponse) {
-                    SetTimer, ClipMethod, -%triggerDelayTrans%
-                    decideAuraClip := true
-                    ShowClipTextTrans()
-                }
-            }
+                    if (toggle && autoUnequip && auraName != %unequipAura%) {
+                            pendingUnequip := true
+                        }
+                    }
 
-                if (toggle && autoUnequip && auraName != "Nothing") {
-                        pendingUnequip := true
+                    prevState := state
+                    decideAuraClip := false
                     }
                 }
-
-                prevState := state
-                decideAuraClip := false
-                }
-            }
 
             
     
@@ -2937,7 +3156,7 @@ global webhookURL, webhookID, clipWebhookPing, prevState, prevBiome, biome, webR
                         . "    ""title"": ""<t:" endwebhookUnix ":F> (<t:" endwebhookUnix ":R>)"","
                         . "    ""description"": """ enddescription ""","
                         . "    ""color"": " endColor ","
-                        . "    ""footer"": {""text"": ""Aery's fishSol V2"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
+                        . "    ""footer"": {""text"": ""Aery's fishSol V2-1"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
                         . "    ""timestamp"": """ endTimestamp """"
                         . "  }"
                         . "],"
@@ -2983,7 +3202,7 @@ global webhookURL, webhookID, clipWebhookPing, prevState, prevBiome, biome, webR
                         . "    ""description"": """ description ""","
                         . "    ""color"": " biomeColor ","
                         . "    ""thumbnail"": {""url"": """ thumbnail_url """},"
-                        . "    ""footer"": {""text"": ""Aery's fishSol V2"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
+                        . "    ""footer"": {""text"": ""Aery's fishSol V2-1"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
                         . "    ""timestamp"": """ startTimestamp """"
                         . "  }"
                         . "],"
@@ -3009,6 +3228,24 @@ global webhookURL, webhookID, clipWebhookPing, prevState, prevBiome, biome, webR
                 cancelRareBiomeWebhook := false
             }
         }
+
+        if (toggle && disconnected && autoRejoin) {
+            disconnected := false
+            SendWebhook("Disconnect detected through logs...", 0)
+            toggle := false
+            SetTimer, DoMouseMove, Off
+            SetTimer, UpdateGUI, Off
+            Send, {w up}
+            Send, {a up}
+            Send, {s up}
+            Send, {d up}
+            Send, {space up}
+            Send, {e up}
+            Send, {esc up}
+            Send, {r up}
+            sleep, 300
+            RunRejoin()
+        }
 return
 
 
@@ -3026,14 +3263,14 @@ F3::
 return
 
 F4::
-global webResponse, auraName
+global manualResponse, auraName
 
-    webResponse := true
+    manualResponse := true
 
         if ((detectGlobal || detectTrans) && auraDetection) {
             SetTimer, ClipMethod, Off
             SetTimer, AuraBiomeDetect, Off
-        if (clipWebhook && AuraList.HasKey(auraName) && decideAuraClip) {
+        if (clipWebhook && IsGlobalAura(auraName) && decideAuraClip) {
                 try SendWebhook(auraName " Clip Canceled.",  14495300)
         }
         ToolTip, Detection Restarting in 2 Seconds..., 870, 10
@@ -3047,6 +3284,10 @@ return
 
 F6::
     RunRejoin2()
+return
+
+F7::
+    RunRejoin()
 return
 
 DoMouseMove:
@@ -3088,9 +3329,9 @@ if (toggle) {
 
         if (pendingUnequip = true) {
             sleep, 1000
-            if (useNothing && autoUnequip) {
-            DoUseNothing()
-            } else if (autoUnequip && !useNothing) {
+            if (useSpecialAura && autoUnequip) {
+            DoUseSpecialAura()
+            } else if (autoUnequip && !useSpecialAura) {
                 DoAutoUnequip()
             }
             pendingUnequip := false
@@ -3325,20 +3566,13 @@ if (toggle) {
             try SendWebhook("Fishing Failsafe Activated", 14495300)
         }
         }
-        
-    restartDelayMs := (Max(1, restartMacroFailsafeTime) * 60 - fishingFailsafeTime) * 1000
-    if (restartMacroFailsafe && failsafeTime > 0 && A_TickCount - failsafeTime > restartDelayMs) {
-        rejoining := CountRestart()
 
-        if (rejoining)
-            restartMsg := "Auto Rejoin Failsafe Activated - Rejoining Private Server..."
-        else
-            restartMsg := "Restart Macro Failsafe Activated - Restarting Macro..."
-
+        restartDelayMs := (Max(1, restartMacroFailsafeTime) * 60 - fishingFailsafeTime) * 1000
+        if (restartMacroFailsafe && failsafeTime > 0 && A_TickCount - failsafeTime > restartDelayMs) {
         if (restartMacroFailsafePing) {
-            try SendWebhookForcePing(restartMsg, 14495300)
+            try SendWebhookForcePing("Restart Macro Failsafe Activated - Restarting Macro...", 0)
         } else {
-            try SendWebhook(restartMsg, 14495300)
+            try SendWebhook("Restart Macro Failsafe Activated - Restarting Macro...", 0)
         }
 
         toggle := false
@@ -3353,12 +3587,6 @@ if (toggle) {
         Send, {esc up}
         Send, {r up}
         sleep, 300
-
-        if (rejoining) {
-            restartMacroFailsafeTriggers := 0
-            RunRejoin()
-            return
-        }
         Send, {Esc}
         Sleep, 650
         Send, R
@@ -3573,13 +3801,13 @@ Dev1LinkClick:
     Run, %dev1_link%
 return
 
-Dev2NameClick:
+dev2NameClick:
 if (dev2_website) {
     Run, %dev2_website%
 }
 return
 
-Dev2LinkClick:
+dev2LinkClick:
     Run, %dev2_link%
 return
 
