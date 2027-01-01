@@ -173,7 +173,7 @@ if (auraData = "") {
     auraData["TREE HOUSE"]    := {color: 671781,   msg: "**[3,800,000,000]** \n**Aura detected: "}
     auraData["meta"]          := {color: 736657,   msg: "**[1 in 10,000 from Cyberspace!]** \n**Aura detected: "}
     auraData["illusionary"]   := {color: 736657,   msg: "**THE PERFECT PUPPET**\n**[1 in 10,000,000 from Cyberspace!]** \n**Aura detected: "}
-    auraData["MONARCH"]       := {color: 4330383, msg: "**[1 in 3,000,000,000 from Corruption!]**\n **Aura detected: ", monarch: true}
+    auraData["MONARCH"]       := {color: 4330383, msg: "**[1 in 3,000,000,000 from Corruption!]**\n**Aura detected: ", monarch: true}
 }
 
 ROBLOX_LOGS := LocalAppData "\Roblox\logs\*.log"
@@ -757,7 +757,7 @@ Gui, Add, Text, x325 y132 w240 h48 BackgroundTrans, (During Macro) Automatically
 Gui, Font, s9 cWhite Bold, Segoe UI
 Gui, Add, Text, x325 y194 w90 h20 BackgroundTrans, Potion Type:
 Gui, Font, s10 cBlack Bold, Segoe UI
-Gui, Add, DropDownList, x410 y190 w155 vSkipPotionType gskipType, Warp Potion|Transcendent Potion
+Gui, Add, DropDownList, x410 y190 w155 vSkipPotionType gskipType, Warp Potion|Transcendent Potion|Tidal Shifter Potion
 GuiControl, ChooseString, SkipPotionType, %skipType%
 
 Gui, Tab, Auras
@@ -1395,6 +1395,32 @@ return
 
 
 ; webhooks!
+GetCurrentBiomeColor(fallbackColor := 15777770) {
+    global biomeData, biome, currentBiome
+    activeBiome := (biome != "") ? biome : currentBiome
+    if (activeBiome = "" || activeBiome = "None")
+        return fallbackColor
+
+    StringUpper, normalizedBiome, % Trim(activeBiome)
+    if (normalizedBiome = "SANDSTORM")
+        normalizedBiome := "SAND STORM"
+    else if (normalizedBiome = "BLAZINGSUN")
+        normalizedBiome := "BLAZING SUN"
+    else if (normalizedBiome = "LOSTFOREST")
+        normalizedBiome := "LOST FOREST"
+    else if (normalizedBiome = "THERADIANTFOREST")
+        normalizedBiome := "THE RADIANT FOREST"
+    else if (normalizedBiome = "PUMPKINMOON")
+        normalizedBiome := "PUMPKIN MOON"
+    else if (normalizedBiome = "BLOODRAIN")
+        normalizedBiome := "BLOOD RAIN"
+
+    if (IsObject(biomeData) && biomeData.HasKey(normalizedBiome))
+        return biomeData[normalizedBiome].color
+
+    return fallbackColor
+}
+
 SendWebhook(text, color := 0) {
     global webhookURL, webhookID
 
@@ -1415,7 +1441,7 @@ SendWebhook(text, color := 0) {
     . """title"": """ text ""","
     . """color"": " color ","
     . """footer"": {"
-    . """text"": ""Aery's fishSol | V2-2"","
+    . """text"": ""Aery's fishSol • V2-2"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1428,11 +1454,20 @@ SendWebhook(text, color := 0) {
     try http.Send(json)
 }
 
-SendWebhook2(description, color := 0, imageURL := "") {
-    global webhookURL, webhookID, globalTranscendentPing, auraName
+SendWebhook2(description, color := "", imageURL := "") {
+    global webhookURL, webhookID, globalTranscendentPing, auraName, auraData
 
     if (!InStr(webhookURL, "discord"))
         return
+
+    if (color = "") {
+        if (IsTranscendentAura(auraName) && IsObject(auraData) && auraData.HasKey(auraName) && auraData[auraName].color != "") {
+            color := auraData[auraName].color
+        } else {
+            color := GetCurrentBiomeColor(15777770)
+        }
+    }
+
 
     time := A_NowUTC
     timestamp := SubStr(time,1,4) "-" SubStr(time,5,2) "-" SubStr(time,7,2) . "T" SubStr(time,9,2) ":" SubStr(time,11,2) ":" SubStr(time,13,2) ".000Z"
@@ -1461,7 +1496,7 @@ SendWebhook2(description, color := 0, imageURL := "") {
     . """color"": " color ","
     . imageBlock
     . """footer"": {"
-    . """text"": ""Aery's fishSol | V2-2"","
+    . """text"": ""Aery's fishSol • V2-2"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1498,7 +1533,7 @@ SendWebhookForcePing(text, color := 0) {
     . """title"": """ text ""","
     . """color"": " color ","
     . """footer"": {"
-    . """text"": ""Aery's fishSol | V2-2"","
+    . """text"": ""Aery's fishSol • V2-2"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1544,7 +1579,7 @@ SendWebhook4(text, color := 0, imageURL := "") {
     . """color"": " color ","
     . imageBlock
     . """footer"": {"
-    . """text"": ""Aery's fishSol V2-2"","
+    . """text"": ""Aery's fishSol • V2-2"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1585,7 +1620,7 @@ SendWebhookMonarch(text, color := 0, imageURL := "") {
     . """color"": " color ","
     . imageBlock
     . """footer"": {"
-    . """text"": ""Aery's fishSol | V2-2"","
+    . """text"": ""Aery's fishSol • V2-2"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1617,7 +1652,7 @@ TestWebhook:
     . """description"": """ description ""","
     . """color"": " color ","
     . """footer"": {"
-    . """text"": ""Aery's fishSol | V2-2"","
+    . """text"": ""Aery's fishSol • V2-2"","
     . """icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png"""
     . "},"
     . """timestamp"": """ timestamp """"
@@ -1648,7 +1683,7 @@ RunStrangeController() {
     MoveTo(690, 585, 3)
     sleep 300
     if (biomeItemMessage) {
-        SendWebhook(":joystick: Strange Controller Activated!", 0)
+        SendWebhook(":joystick: Strange Controller Activated!", 16119200)
     }
     Click, Left
     sleep 600
@@ -1827,7 +1862,7 @@ RunBiomeRandomizer() {
     MoveTo(690, 585, 3)
     sleep 300
     if (biomeItemMessage) {
-        SendWebhook(":joystick: Biome Randomizer Activated!", 0)
+        SendWebhook(":joystick: Biome Randomizer Activated!", 16119200)
     }
     Click, Left
     sleep 300
@@ -1918,7 +1953,7 @@ RunRejoin() {
     global privateServerLinkDeepLink, closeCollectionType
     maxAttempts := 3
 
-    SendWebhook("Attempting to Rejoin Private Server link...", 0)
+    SendWebhook("Attempting to Rejoin Private Server link...", 14421300)
 
     Loop, %maxAttempts% {
         Process, Close, RobloxPlayerBeta.exe
@@ -1931,9 +1966,9 @@ RunRejoin() {
             break
 
         if (A_Index < maxAttempts) {
-            SendWebhook("Roblox didn't launch, retrying... (" A_Index "/" maxAttempts ")", 0)
+            SendWebhook("Roblox didn't launch, retrying... (" A_Index "/" maxAttempts ")", 16416882)
         } else {
-            SendWebhook("Roblox failed to launch after " maxAttempts " attempts. Macro Closed.", 14495300)
+            SendWebhook("Roblox failed to launch after " maxAttempts " attempts. Macro Closed.", 16711680)
             Gosub, StopScript
             return
         }
@@ -1979,14 +2014,14 @@ RunRejoin() {
     ClickAt(600, 600, "Left", 3)
     sleep 500
     GoSub, ClearLogs
-    SendWebhook("Going to fishing spot...", 0)
+    SendWebhook("Going to fishing spot...", 8421504)
     FishingSpotSelling()
 }
 
 RunRejoin2() {
     global privateServerLinkDeepLink, privateServerLink
     if (privateServerLink != "") {
-        SendWebhook("Rejoining Server link...", 0)
+        SendWebhook("Rejoining Server link...", 8421504)
         Run, % "powershell -NoProfile -Command ""Start-Process '" . privateServerLinkDeepLink . "'"""
     } else {
         MsgBox, 16, Error, No private server link.
@@ -2058,11 +2093,11 @@ ClipMethod:
             Sleep, 1500
             nvidiacolor := PixelAt(1622, 155)
             if (nvidiacolor = 0x76B900)
-                try SendWebhook4(auraName . " has successfully been Clipped!", 0)
+                try SendWebhook4(auraName . " has successfully been Clipped!", 15787660)
             else
                 try SendWebhook4(auraName . " has not been Clipped! Nvidia Replay is turned Off!", 0)
         } else if (clipType = "Discord: Alt + C") {
-            try SendWebhook4("Clip Hotkey Pressed!", 0)
+            try SendWebhook4("Clip Hotkey Pressed!", 15787660)
         }
     }
     ToolTip
@@ -2081,6 +2116,7 @@ ClipBiome() {
 }
 
 PopSkips() {
+    global skipType
     Sleep, 5000
     ClickAt(45, 521, "Left", 0)
     sleep 300
@@ -2088,11 +2124,7 @@ PopSkips() {
     sleep 300
     ClickAt(820, 370, "Left", 0)
     sleep 300
-    if (skipType = "Transcendent Potion") {
-        Send, Transcendent Potion
-    } else {
-        Send, Warp Potion
-    }
+    Send, %skipType%
     ClickAt(850, 485, "Left", 0)
     sleep 300
     ClickAt(690, 585, "Left", 0)
@@ -2131,6 +2163,7 @@ DoAutoUnequip() {
 }
 
 DoUseSpecialAura() {
+    global unequipAura
     ClickAt(45, 412, "Left", 3)
     sleep 150
     ClickAt(820, 340, "Left", 3)
@@ -2988,7 +3021,7 @@ global webhookURL, webhookID, clipWebhookPing, prevState, prevBiome, biome, manu
                         if (data.monarch)
                             SendWebhookMonarch(msg, data.color, "")
                         else
-                            SendWebhook2(msg, data.color, "")
+                            SendWebhook2(msg, "", "")
                     }
                 }
 
@@ -3051,7 +3084,7 @@ global webhookURL, webhookID, clipWebhookPing, prevState, prevBiome, biome, manu
                     . "    ""title"": ""<t:" endwebhookUnix ":F> (<t:" endwebhookUnix ":R>)"","
                     . "    ""description"": """ enddescription ""","
                     . "    ""color"": " endColor ","
-                    . "    ""footer"": {""text"": ""Aery's fishSol V2-2"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
+                    . "    ""footer"": {""text"": ""Aery's fishSol • V2-2"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
                     . "    ""timestamp"": """ endTimestamp """"
                     . "  }"
                     . "],"
@@ -3094,7 +3127,7 @@ global webhookURL, webhookID, clipWebhookPing, prevState, prevBiome, biome, manu
                     . "    ""description"": """ description ""","
                     . "    ""color"": " biomeColor ","
                     . "    ""thumbnail"": {""url"": """ thumbnail_url """},"
-                    . "    ""footer"": {""text"": ""Aery's fishSol V2-2"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
+                    . "    ""footer"": {""text"": ""Aery's fishSol • V2-2"", ""icon_url"": ""https://github.com/knowaery/Aery-s-fishSol/raw/main/img/aery.png""},"
                     . "    ""timestamp"": """ startTimestamp """"
                     . "  }"
                     . "],"
@@ -3194,11 +3227,7 @@ if (toggle) {
         }
 
         if (autoWarp && pendingSkips) {
-            if (skipType = "Transcendent Potion") {
-                SendWebhookForcePing("Popping Transcendent Potion", 0)
-            } else {
-                try SendWebhookForcePing("Popping Warp Potion", 0)
-            }
+            SendWebhookForcePing("Popping " skipType, 8421504)
             PopSkips()
             pendingSkips := false
         }
@@ -3248,7 +3277,7 @@ if (toggle) {
 
         deletebutton := PixelAt(1106, 919)
         if (deletebutton = 0xFF5A5D && !sentstoragefull) {
-            try SendWebhookForcePing("Max Storage Detected", 0)
+            try SendWebhookForcePing("Max Storage Detected", 16711680)
             sentstoragefull := true
         }
 
@@ -3408,9 +3437,9 @@ if (toggle) {
             restartDelayMs := (Max(1, restartMacroFailsafeTime) * 60 - fishingFailsafeTime) * 1000
             if (restartMacroFailsafe && failsafeTime > 0 && A_TickCount - failsafeTime > restartDelayMs) {
                 if (restartMacroFailsafePing) {
-                    try SendWebhookForcePing("Restart Macro Failsafe Activated - Restarting Macro...", 0)
+                    try SendWebhookForcePing("Restart Macro Failsafe Activated - Restarting Macro...", 16711680)
                 } else {
-                    try SendWebhook("Restart Macro Failsafe Activated - Restarting Macro...", 0)
+                    try SendWebhook("Restart Macro Failsafe Activated - Restarting Macro...", 16711680)
                 }
 
                 toggle := false
