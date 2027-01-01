@@ -1,31 +1,36 @@
-December 29th 2026
-• 1440p Support
+January 1st, 2027
+• Fixed Use Specific Aura in Auto-Unequip
+• Colorised Most Webhooks
+• Added Tidal Shifter Potion to Use Skips
 
 All Commits are listed on the GitHub
 https://github.com/knowaery/Aery-s-fishSol
 
 --
 
-December 28th 2026
+December 29th, 2026
+• 1440p Support
+
+December 28th, 2026
 • Reworked Auto Rejoin Failsafe to use logs
 • Fixed Auto Rejoin Failsafe not fixing camara
 • Created Auras Tab
 • Enhanced Aura Webhooks
 • Added Customizability to "Use Nothing"; Can now type which aura 
 
-December 20th 2026
+December 20th, 2026
 • Added Restart Macro Options
 • Added Auto Rejoin Failsafe
 • Fixed several issues
 
-December 15th 2026
+December 15th, 2026
 • UI Redsign
 • Fixed Pathing after selling fish
 • Changed Icon
 • Restart Macro Failsafe: 4 Minutes -> 5 Minutes
 • Created a plugins feature (For Replay)
 
-November 20th 2026
+November 20th, 2026
 • Fixed SendWebhookForcePing displaying "<@>" if no UserID is entered
 
 October 22nd, 2026
